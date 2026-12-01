@@ -582,3 +582,9 @@ Defaults must be recomputed until the user picks by hand; a default cached befor
 - Owner can be tested without a PIN by marking the headless session as unlocked in the TEST only (sessionStorage) and answering "Who are you?"; nothing about the PIN is typed, stored or shipped. The ownbar is rebuilt on each view, so select its buttons by onclick, not by tags added before.
 - compare59 fails in the evening (fixture job crosses the day edge); fails the same on v.66, not a regression.
 - Test: tests/browser/still67.js. Rollback: 42a3bfc (v.66).
+
+## 2026-12-01 v.68 Wait rate $15/h from Dec 1 2026 1:00 PM (SPA-16, local branch wait68, NOT live)
+- Jeffrey 10:35am: "Anything starting tomorrow wait time will be 15 an hour", then "Actually start it for any job after 1pm" -> jobs whose START is 2026-12-01 13:00 local or later charge $15/h; earlier jobs keep $12.50, so saved/past totals don't change.
+- Wait was a flat CFG.wait=12.5 in 3 app places (calc/calcTxt, job-card Numbers "Wait h · $", Owner Trips & Math W=12.5) plus the sheet formula (sheet-sync.gs WAIT=12.5 on protected line 12, column O). Added CFG.waits=[{from:'2026-12-01T13:00',rate:15}] and waitFor(d) next to rateFor (same line, so node tests that lift rateFor's line get it too); all app places use the job's start (j.start / form pickup date+time). Rate is per job (one wait-hours total per job, not per leg); no free minutes; charge = ROUND(hours × rate, 2).
+- NOT changed: sheet-sync.gs (read-only for this task; WAIT is on protected line 12). The sheet's "Wait charge" column will still say $12.50/h for new jobs until the script is updated and redeployed.
+- Test: tests/wait68.js (12:30 → $25, 1:00 PM → $30 for 2 h). Rollback: drop the branch (main untouched, ebdcfcd).

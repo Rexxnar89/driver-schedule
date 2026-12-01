@@ -1,0 +1,23 @@
+v.68 wait rate by job start: replaced snippets (old text, one per block)
+
+function rateFor(d){const k=ymd(d);let r=CFG.rates[0].rate;CFG.rates.forEach(x=>{if(k>=x.from)r=x.rate});return r}
+
+CFG.wait=12.5;CFG.wear=0.20;
+
+hasW=wh!==''&&wh!=null&&!isNaN(+wh),wait=hasW?R2(+wh*CFG.wait):null,
+
+wh:hasW?+wh:'',wait,total,
+
+(${c.wh} hr × $${CFG.wait})
+
+${s.wh} h · ${f(+s.wh*CFG.wait)}
+
+wh=+s.wh||0,trip=r2(mi*(B+G/M)),wc=r2(wh*W),
+
+src:am?'actual':'proj',wh,trip,wc,
+
+${x.wh} h × $${W.toFixed(2)} = 
+
+['Wait $/h',$f(W)]
+
++ wait h × $12.50; actual
