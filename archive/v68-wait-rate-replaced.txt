@@ -21,3 +21,9 @@ ${x.wh} h × $${W.toFixed(2)} =
 ['Wait $/h',$f(W)]
 
 + wait h × $12.50; actual
+
+===== v68b (Dec 3 9:52am ET): cutoff changed from Dec 1 1:00 PM ET to Dec 3 2026 12:00 AM ET =====
+CFG.waits=[{from:'2026-12-01T13:00',rate:15}];
+/* v68 wait rate by job start (Jeffrey Dec 1 10:35am: $15/h for jobs starting Dec 1 2026 1:00 PM or later; earlier jobs keep $12.50) */
++ wait h × wait rate ($12.50; $15.00 for jobs starting 12/1/2026 1:00 PM or later);
+ds-ver 2026-12-01.68

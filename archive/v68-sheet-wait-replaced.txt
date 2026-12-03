@@ -7,3 +7,14 @@ v.68 sheet-sync.gs wait rate (replaced snippets; no secrets)
 
 Line 12 (protected) is unchanged: const MPG = 12, WAIT = 12.5, WEAR = 0.20;
 WAIT remains the pre-cutoff rate. Date-based choice is waitFor_() after line 20.
+
+===== v68b: waitFor_ cutoff moved to 2026-12-03T00:00:00-05:00; date-only is midnight ET =====
+/* v68: wait rate by job start (Jeffrey Dec 1 10:35am / Dec 3 OK): $12.50/h before 2026-12-01 1:00 PM ET, $15/h at or after. Cutoff is the UTC instant 2026-12-01T18:00:00Z (1:00 PM EST) so it does not depend on the script TZ. WAIT (line 12) stays the old rate. */
+function waitFor_(d){
+  let t = NaN;
+  if (d instanceof Date && !isNaN(+d)) t = +d;
+  else if (d != null && d !== '') t = Date.parse(d);
+  if (isNaN(t)) return WAIT;
+  return t >= Date.parse('2026-12-01T18:00:00Z') ? 15 : WAIT;
+}
+waits:[{from:'2026-12-01T13:00-05:00',rate:15}]

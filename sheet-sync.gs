@@ -18,13 +18,15 @@ const FEEDS = [
   {name:'Bruce',       url:'PASTE-BRUCE-ICS-LINK'},
   {name:'Kaci',        url:'PASTE-KACI-ICS-LINK'}
 ];
-/* v68: wait rate by job start (Jeffrey Dec 1 10:35am / Dec 3 OK): $12.50/h before 2026-12-01 1:00 PM ET, $15/h at or after. Cutoff is the UTC instant 2026-12-01T18:00:00Z (1:00 PM EST) so it does not depend on the script TZ. WAIT (line 12) stays the old rate. */
+/* v68b: wait rate by job start (Jeffrey Dec 3 9:29am: start it for today): $12.50/h before 2026-12-03 12:00 AM ET, $15/h at or after. Cutoff is 2026-12-03T00:00:00-05:00 (midnight EST). Date-only values are that day's midnight ET, so the whole day is the boundary. WAIT (line 12) stays the old rate. */
 function waitFor_(d){
+  const CUT = Date.parse('2026-12-03T00:00:00-05:00');
   let t = NaN;
   if (d instanceof Date && !isNaN(+d)) t = +d;
+  else if (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(String(d).trim())) t = Date.parse(String(d).trim() + 'T00:00:00-05:00');
   else if (d != null && d !== '') t = Date.parse(d);
   if (isNaN(t)) return WAIT;
-  return t >= Date.parse('2026-12-01T18:00:00Z') ? 15 : WAIT;
+  return t >= CUT ? 15 : WAIT;
 }
 const CACHE_SECS = 240;
 const KEEP = /^(BEGIN:VEVENT$|END:VEVENT$|(UID|SUMMARY|LOCATION|DTSTART|DTEND|RRULE|EXDATE|RECURRENCE-ID|STATUS)[;:])/;
@@ -111,7 +113,7 @@ function doGet(e){
   const v = sh.getRange(2,1,sh.getLastRow()-1,2).getValues();
   const prices = {};
   v.forEach(r => { if (r[0] instanceof Date && typeof r[1] === 'number') prices[Utilities.formatDate(r[0], Session.getScriptTimeZone(), 'yyyy-MM-dd')] = r[1]; });
-  return out_({ok:true, prices, rates:RATES, mpg:MPG, wait:WAIT, waits:[{from:'2026-12-01T13:00-05:00',rate:15}], wear:WEAR});
+  return out_({ok:true, prices, rates:RATES, mpg:MPG, wait:WAIT, waits:[{from:'2026-12-03T00:00:00-05:00',rate:15}], wear:WEAR});
 }
 
 function doPost(e){
@@ -197,7 +199,7 @@ function doPost(e){
     // L Notes, M Job ID, N Wait hrs (values)
     sh.getRange(r,12,1,3).setValues([[row[11]||'', b.id, num(row[12])]]);
     // O Wait charge, P Wear, Q Owed, R Profit (owner-only formulas)
-    // v68: bake the wait rate from the job start (b.start ISO from the app; else date-only row[0] = that calendar date, so a Dec 1 job with no time would keep $12.50)
+    // v68: bake the wait rate from the job start (b.start ISO from the app; else date-only row[0] = that calendar date, date-only column A is midnight ET of that day, so Dec 3+ gets $15)
     const wr = waitFor_(b.start || row[0]);
     sh.getRange(r,15,1,4).setFormulas([[
       '=IF(ISNUMBER(N'+r+'),ROUND(N'+r+'*'+wr+',2),"")',
