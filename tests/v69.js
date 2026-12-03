@@ -2,17 +2,20 @@
 const fs=require('fs');
 const src=[...fs.readFileSync(__dirname+'/../index.html','utf8').matchAll(/<script(?: type="text\/x-ds")?>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n');
 const pick=n=>{const m=src.match(new RegExp('function '+n+'\\([^]*?\\n'));if(!m)throw 'missing '+n;return m[0]};
-const env=`var R2=x=>Math.round((x+1e-9)*100)/100;var CFG={mpg:12,wait:12.5,wear:0.2,rates:[{from:'2000-01-01',rate:1.10},{from:'2026-10-14',rate:1.35},{from:'2026-10-15',rate:1.30}]};CFG.waits=[{from:'2026-12-01T13:00',rate:15}];function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};function gasFor(){return{gas:3.20,date:'2026-12-01',exact:1}};`;
+const env=`var R2=x=>Math.round((x+1e-9)*100)/100;var CFG={mpg:12,wait:12.5,wear:0.2,rates:[{from:'2000-01-01',rate:1.10},{from:'2026-10-14',rate:1.35},{from:'2026-10-15',rate:1.30}]};CFG.waits=[{from:'2026-12-03T00:00:00-05:00',rate:15}];function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};function gasFor(){return{gas:3.20,date:'2026-12-01',exact:1}};`;
 eval(env+pick('rateFor')+pick('waitFor')+pick('calc'));
 let ok=true;const T=(n,p)=>{ok=ok&&p;console.log(n,p?'ok':'FAIL')};
 T('default base 1.30', rateFor(new Date('2026-12-01T12:00'))===1.30);
 T('override 1.50', rateFor(new Date('2026-12-01T12:00'),1.5)===1.5);
 T('clear override uses default', rateFor(new Date('2026-12-01T12:00'),'')===1.30);
-const c0=calc(40,new Date('2026-12-01T12:30'),2);
-const c1=calc(40,new Date('2026-12-01T13:00'),2);
-const c2=calc(40,new Date('2026-12-01T13:00'),2,2);
-T('wait 12:30 $25', c0.wait===25);
-T('wait 13:00 $30', c1.wait===30);
+const c0=calc(40,new Date('2026-12-02T23:59:00-05:00'),2);
+const c1=calc(40,new Date('2026-12-03T00:00:00-05:00'),2);
+const c2=calc(40,new Date('2026-12-03T13:00:00-05:00'),2,2);
+T('wait Dec 2 11:59 $25', c0.wait===25);
+T('wait Dec 3 midnight $30', c1.wait===30);
+T('gas shown in calc', c1.fuel===10.67 && c1.gas===3.20);
+T('customer total is base+gas+wait', c1.total===92.67 && c1.total===R2(c1.base+c1.fuel+(c1.wait||0)));
+T('wear is cost not in customer total', c1.wear===8 && c1.total!==R2(c1.total+c1.wear));
 T('override changes only base (gas same)', c2.fuel===c1.fuel && c2.base===R2(40*2) && c2.wear===c1.wear && c2.wait===c1.wait);
 
 

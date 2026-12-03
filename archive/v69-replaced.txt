@@ -92,3 +92,11 @@ const COL={clients:'id',fb:'id',clientsArchive:'id',st:'obj',saved:'obj',drafts:
 
 ## function bar(){let b=$('ownbar');if(!b){
 function bar(){let b=$('ownbar');if(!b){b=document.createElement('div');b.id='ownbar';$('owner').prepend(b)}
+===== v69 ack gas/wear (Dec 3 9:52am) =====
+function gasFor(d){/* gasfix v1 */const k=ymd(d),P=(typeof GAS!='undefined'&&GAS&&GAS.prices)||{};if(P[k]!=null)return{gas:+P[k],date:k,exact:true};const ks=Object.keys(P).filter(x=>x<=k).sort();const l=ks.pop()||Object.keys(P).sort().pop();return l?{gas:+P[l],date:l,exact:false}:{gas:0,date:'',exact:false}}
+async function loadGas(){try{if(LS.syncurl){const r=await fetch(LS.syncurl+'?action=gas&secret='+encodeURIComponent(LS.syncsec||''));const j=await r.json();if(j.ok){GAS={prices:j.prices,src:'sheet (live)'};if(j.rates)CFG.rates=j.rates;if(j.mpg)CFG.mpg=j.mpg;return}}}catch(e){}
+  ['Base rate × miles', `${f(c.base)} (${c.mi} mi × $${c.rate.toFixed(2)})`],
+  ['Gas', `${f(c.fuel)} (${CFG.mpg} mpg @ $${(+c.gas||0).toFixed(2)})`],
+  ['Wear and tear (owner)', f(c.wear)+' @ $'+CFG.wear.toFixed(2)+'/mi'],
+  ['Wait time', c.wait!=null?`${f(c.wait)} (${c.wh} h × $${(+c.wr).toFixed(2)}/h)`:'none'],
+  ['Total', f(c.total)]
