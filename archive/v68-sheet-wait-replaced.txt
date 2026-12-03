@@ -1,0 +1,9 @@
+v.68 sheet-sync.gs wait rate (replaced snippets; no secrets)
+
+1) Wait charge formula used flat WAIT (12.5):
+      '=IF(ISNUMBER(N'+r+'),ROUND(N'+r+'*'+WAIT+',2),"")',
+
+2) rates GET returned only wait:WAIT
+
+Line 12 (protected) is unchanged: const MPG = 12, WAIT = 12.5, WEAR = 0.20;
+WAIT remains the pre-cutoff rate. Date-based choice is waitFor_() after line 20.
