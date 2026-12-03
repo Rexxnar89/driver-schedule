@@ -1,0 +1,94 @@
+v.69 replaced snippets (Accept button, secTog, rateFor/calc without override, etc.)
+
+## content="2026-12-01.68"
+content="2026-12-01.68"
+
+----
+
+## function sec(k,title,sum,body,bg){const 
+function sec(k,title,sum,body,bg){const K=(window._SU?_SU+':':'')+k,c=SECS()[K];
+
+----
+
+## function secTog(k){const S=SECS();S[k]=!
+function secTog(k){const S=SECS();S[k]=!S[k];LS.secs=JSON.stringify(S);document.querySelectorAll('[data-sec="'+k+'"]').forEach(e=>e.classList.toggle('closed',!!S[k]))}
+
+----
+
+## function rateFor(d){const k=ymd(d);let r
+function rateFor(d){const k=ymd(d);let r=CFG.rates[0].rate;CFG.rates.forEach(x=>{if(k>=x.from)r=x.rate});return r}
+
+----
+
+## function calc(mi,d,wh){mi=+mi||0;const r
+function calc(mi,d,wh){mi=+mi||0;const rate=rateFor(d),
+
+----
+
+## pc=calc(proj,d,s.wh),ac=s.mi?calc(s.mi,d
+pc=calc(proj,d,s.wh),ac=s.mi?calc(s.mi,d,s.wh):null,
+
+----
+
+## calc(t.proj,d,s.wh)
+calc(t.proj,d,s.wh)
+
+----
+
+## calc(s.mi,d,s.wh)
+calc(s.mi,d,s.wh)
+
+----
+
+## calc(s.mi,j.start,s.wh)
+calc(s.mi,j.start,s.wh)
+
+----
+
+## +sec('proj','Projections / fare',SUM_P,S
++sec('proj','Projections / fare',SUM_P,SEC_P,'#eef3fa')+(act&&!j.canceled?
+
+----
+
+## if(s.st)h+=`<div class="st">${s.st}${s.s
+if(s.st)h+=`<div class="st">${s.st}${s.synced?' · synced to sheet':s.exp?' · exported':''}</div>`;
+
+----
+
+## return h+sec('actions','Actions',s.st||'
+return h+sec('actions','Actions',s.st||'',
+
+----
+
+## else if(s.st)B.push([s.st,'#1565c0']);
+else if(s.st)B.push([s.st,'#1565c0']);
+
+----
+
+## <button class="btn" onclick="setSt('${j.
+<button class="btn" onclick="setSt('${j.uid}','st','Accepted')">Accept</button>
+
+----
+
+## pd:(window.priName?priName():''),at:Date
+pd:(window.priName?priName():''),at:Date.now()}
+
+----
+
+## <button onclick="show('owner')">Owner</b
+<button onclick="show('owner')">Owner</button>
+
+----
+
+## <section id="owner" class="hide"><detail
+<section id="owner" class="hide"><details id="fbsec"
+
+----
+
+## const COL={clients:'id',fb:'id',clientsA
+const COL={clients:'id',fb:'id',clientsArchive:'id',st:'obj',saved:'obj',drafts:'obj',deleted:'set',canc:'set',clientsDel:'set',drivers:'set',pickups:'set'};
+
+----
+
+## function bar(){let b=$('ownbar');if(!b){
+function bar(){let b=$('ownbar');if(!b){b=document.createElement('div');b.id='ownbar';$('owner').prepend(b)}

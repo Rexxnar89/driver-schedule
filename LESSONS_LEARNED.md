@@ -588,3 +588,20 @@ Defaults must be recomputed until the user picks by hand; a default cached befor
 - Wait was a flat CFG.wait=12.5 in 3 app places (calc/calcTxt, job-card Numbers "Wait h · $", Owner Trips & Math W=12.5) plus the sheet formula (sheet-sync.gs WAIT=12.5 on protected line 12, column O). Added CFG.waits=[{from:'2026-12-01T13:00',rate:15}] and waitFor(d) next to rateFor (same line, so node tests that lift rateFor's line get it too); all app places use the job's start (j.start / form pickup date+time). Rate is per job (one wait-hours total per job, not per leg); no free minutes; charge = ROUND(hours × rate, 2).
 - NOT changed: sheet-sync.gs (read-only for this task; WAIT is on protected line 12). The sheet's "Wait charge" column will still say $12.50/h for new jobs until the script is updated and redeployed.
 - Test: tests/wait68.js (12:30 → $25, 1:00 PM → $30 for 2 h). Rollback: drop the branch (main untouched, ebdcfcd).
+
+## 2026-12-01/03 v.68 Wait rate $15/h from Dec 1 2026 1:00 PM ET (SPA-16, pushed live)
+- Jeffrey 10:35am then "Actually start it for any job after 1pm"; Dec 3 9:28am OK to push live and update the sheet.
+- Live commit 814e49c (app f6d13d7 + sheet-sync). Pins 2026-12-01.68. Rollback: 4263f67.
+- App: CFG.waits + waitFor(job start). calc/calcTxt, job card, Owner Trips & Math.
+- Sheet: waitFor_() after line 20 (lines 1-20 unchanged, WAIT=12.5 kept as the old rate). Upsert bakes ROUND(N*wr,2) from b.start (ISO from the app). Date-only row[0] has no time, so a Dec 1 job without start would keep $12.50. Existing rows keep their old 12.5 formulas until re-synced. Apps Script must be redeployed (New version, same /exec URL) — not done from this box (no clasp / no signed-in browser).
+- Live checked: 2h wait is $25 at Dec 1 12:30 PM, $30 at Dec 1 1:00 PM and Dec 3. still67 vs live PASS.
+
+## 2026-12-03 v.69 (local branch v69, NOT pushed) — Jeffrey live call 9:32–9:39am
+- Stops section on every job card, including multi-leg, starts collapsed on each render; expand is not remembered. secTog keeps the Stops header still (0px move in the 390px test).
+- Per-mile base rate override box sits directly under Projections / fare (not at the top of the card). Pre-filled with rateFor(date) (1.30 today); owner can change or clear; replaces only the base; gas, wear, and wait still stack on top (calc 4th arg / rateFor 2nd).
+- Accept was renamed to Acknowledge (no second button). Tap shows the earnings breakdown, then Confirm records st=Acknowledged, ackBy, ackAt ("Acknowledged by <driver> at <time>"). Old st=Accepted still displays as Acknowledged. Replaced Accept snippet is in archive/v69-replaced.txt.
+- Notifications tab (same hnav style, red unread badge). No push, pop-up, sound, or banner. Each ack adds "<driver> acknowledged <job title · time>" plus when; no addresses. Visible to owner names (pin_* / ownerWho) and the job's createdBy. Opening the tab marks those entries read for this user (LS.ntfRead). Sync: new COL keys ntf (id list) and ntfRead (obj) go through the existing kv path (syncDirty → 20s pull/push to the Apps Script Sync tab) — same path as job status (COL.st). Closed-app push is not used (SPA-5 still pending).
+- createdBy was not stored before; formJob now sets it on first save (kept on edit). Older jobs have no creator, so only owners see those notices until they are re-saved.
+- Owner tab clock (#rateclk): fetches checkin.json no-cache, else rate.json `updated`. Slots 6:30 AM / 2:30 PM America/New_York, 15 min early / 45 min grace. Green / Late (amber) / Missed or Failed (red). "Next 6:30 AM / 2:30 PM". The rate-check schedule itself was not changed. No seed checkin.json committed (the 2:30 PM run today will start writing it). At mid-morning Dec 3 the clock correctly showed Last check 6:30 AM ET · Missed (rate.json is still Dec 2 6:30) · Next 2:30 PM.
+- Tests: tests/v69.js PASS, wait68/regression/sheet-wait68/still62 PASS on this branch.
+- Queued after v.69 (not in this commit): past/completed jobs Archive with search, built on Find job (see notes).
