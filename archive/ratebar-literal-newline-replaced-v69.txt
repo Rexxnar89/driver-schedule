@@ -1,0 +1,7 @@
+Replaced Dec 16 2026 (Jeffrey approved live): rate.json readers now tolerate a literal trailing \n.
+
+fetch("rate.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json())
+
+const r=await fetch('rate.json?t='+Date.now(),{cache:'no-store'});const R=await r.json();paintRate(R)
+
+if(r.ok){const R=await r.json();if(R&&R.updated)
