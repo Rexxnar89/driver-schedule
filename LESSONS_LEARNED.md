@@ -605,3 +605,9 @@ Defaults must be recomputed until the user picks by hand; a default cached befor
 - Owner tab clock (#rateclk): fetches checkin.json no-cache, else rate.json `updated`. Slots 6:30 AM / 2:30 PM America/New_York, 15 min early / 45 min grace. Green / Late (amber) / Missed or Failed (red). "Next 6:30 AM / 2:30 PM". The rate-check schedule itself was not changed. No seed checkin.json committed (the 2:30 PM run today will start writing it). At mid-morning Dec 3 the clock correctly showed Last check 6:30 AM ET · Missed (rate.json is still Dec 2 6:30) · Next 2:30 PM.
 - Tests: tests/v69.js PASS, wait68/regression/sheet-wait68/still62 PASS on this branch.
 - Queued after v.69 (not in this commit): past/completed jobs Archive with search, built on Find job (see notes).
+
+## 2026-12-22 v.70 — Complete day advances; unfinished day rolls over at midnight
+- Current jobs used to be calendar today only (`overlapsDay` vs local midnight). Complete day collapsed today's cards onto `.donesec` and left tomorrow on the Upcoming tab. At midnight, `renderDriver()` switched Current to the new calendar day, so an unfinished day's jobs dropped off the list.
+- Work-day window is device-local (`LS.curFrom` / `LS.curThru`, not kv-synced). Complete day with nothing left open advances both ends to the day after `thru` and shows that day's jobs on Current. If the window is not completed and local time passes midnight (app left open, 60s day check, visibility restore, or reopen), `thru` grows through calendar today and the new day's jobs are added beside the unfinished day's jobs. Jobs stay keyed by uid, so a second tick does not duplicate cards or wipe `st` edits.
+- Upcoming starts the day after `thru`. Completing a rolled-over multi-day window advances past the last included day. Undo after Complete all restores the previous window as well as job status.
+- Tests: `tests/dayroll70.js`, `tests/browser/dayroll70.js`, `tests/browser/advance48.js`.
