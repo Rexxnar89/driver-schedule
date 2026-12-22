@@ -47,6 +47,7 @@ const ok=(name,cond,extra)=>{results.push({name,pass:!!cond,extra});console.log(
     }
     try{EXPALL=false;EXP.clear();caExpSave&&caExpSave()}catch(e){try{EXPALL=false;EXP.clear()}catch(x){}}
     try{if(typeof caReset==='function')caReset()}catch(e){}
+    try{if(typeof curWinReset==='function')curWinReset()}catch(e){}
     try{show('driver')}catch(e){}
     const drv=document.getElementById('drv');
     if(drv){if(![...drv.options].some(o=>o.value==='BB'))drv.insertAdjacentHTML('beforeend','<option value="BB">BB</option>');drv.value='BB';LS.drv='BB'}
@@ -97,7 +98,7 @@ const ok=(name,cond,extra)=>{results.push({name,pass:!!cond,extra});console.log(
  });
 
  const s0=await seed(true);
- ok('helpers and version present', s0.ver==='2026-12-03.69' && s0.open.join(',')==='T1,T2,T3', s0);
+ ok('helpers and version present', s0.ver==='2026-12-22.70' && s0.open.join(',')==='T1,T2,T3', s0);
  await hookScroll();
  await pg.evaluate(()=>{window.scrollTo(0,0)});
  await W(300);
@@ -195,7 +196,8 @@ const ok=(name,cond,extra)=>{results.push({name,pass:!!cond,extra});console.log(
  await W(800);
  st=await state();
  ok('bulk confirm marks all today jobs Done', st.st.T1==='Done' && st.st.T2==='Done' && st.st.T3==='Done' && st.st.TM!=='Done', st.st);
- ok('bulk confirm lands on donesec and offers Undo', st.donesec && st.hasUndo && /3 jobs marked done/.test(st.note) && !st.caov, {note:st.note,sv:st.sv});
+ const afterBulk=await pg.evaluate(()=>{const has=u=>[...document.querySelectorAll('#caday .jh')].some(h=>(h.getAttribute('onclick')||'').includes("'"+u+"'"));return{hasTM:has('TM'),hasT1:has('T1'),badge:(document.querySelector('#caday b')||{}).textContent||'',win:typeof curWin==='function'?{from:curWin(0).from,thru:curWin(0).thru}:null}});
+ ok('bulk confirm advances Current to next day and offers Undo', afterBulk.hasTM && !afterBulk.hasT1 && st.hasUndo && /3 jobs marked done/.test(st.note) && !st.caov, {note:st.note,sv:st.sv,afterBulk});
  await shot('bulk_done_undo.png');
 
  await pg.evaluate(()=>caUndo());
@@ -213,7 +215,8 @@ const ok=(name,cond,extra)=>{results.push({name,pass:!!cond,extra});console.log(
  await pg.evaluate(()=>{window._sv=[];EXP.add('T1');completeDay()});
  await W(800);
  st=await state();
- ok('Complete day with no opens keeps jobs Done and lands on donesec', st.st.T1==='Done' && st.donesec && st.sv.some(x=>/donesec/.test(x.cls)&&x.beh==='smooth') && !st.noteOn, {sv:st.sv,note:st.note});
+ const afterDone=await pg.evaluate(()=>{const has=u=>[...document.querySelectorAll('#caday .jh')].some(h=>(h.getAttribute('onclick')||'').includes("'"+u+"'"));return{hasTM:has('TM'),hasT1:has('T1'),badge:(document.querySelector('#caday b')||{}).textContent||'',win:typeof curWin==='function'?{from:curWin(0).from,thru:curWin(0).thru,today:curWin(0).today}:null}});
+ ok('Complete day with no opens keeps jobs Done and shows next day jobs', st.st.T1==='Done' && afterDone.hasTM && !afterDone.hasT1 && /TOMORROW/.test(afterDone.badge) && !st.noteOn, {sv:st.sv,note:st.note,afterDone});
  await shot('complete_day_no_open.png');
 
  // page errors that aren't known noise
