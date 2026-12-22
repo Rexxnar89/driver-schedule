@@ -605,3 +605,9 @@ Defaults must be recomputed until the user picks by hand; a default cached befor
 - Owner tab clock (#rateclk): fetches checkin.json no-cache, else rate.json `updated`. Slots 6:30 AM / 2:30 PM America/New_York, 15 min early / 45 min grace. Green / Late (amber) / Missed or Failed (red). "Next 6:30 AM / 2:30 PM". The rate-check schedule itself was not changed. No seed checkin.json committed (the 2:30 PM run today will start writing it). At mid-morning Dec 3 the clock correctly showed Last check 6:30 AM ET · Missed (rate.json is still Dec 2 6:30) · Next 2:30 PM.
 - Tests: tests/v69.js PASS, wait68/regression/sheet-wait68/still62 PASS on this branch.
 - Queued after v.69 (not in this commit): past/completed jobs Archive with search, built on Find job (see notes).
+
+## 2026-12-22 Stops stay open; Done tap on phones
+- Stops still start collapsed when a job card is opened, but expand is now remembered for that open card. v69 rebuilt Stops closed on every list redraw, so a route estimate, save, or other quiet re-render collapsed it "randomly".
+- ✓ Done commits on pointerup (touch) as well as click. The 10px scroll-click guard was swallowing a slightly moved tap, so Done did nothing; the save redraw also collapsed Stops and jumped the page.
+- Stop rows insert a Paste button after the address box. decoLoc then ran again after ✓ Done was added and shoved Paste between the input and Done, so Done looked at Paste instead of the field and did not clear the edit. Done now finds the field by its key, and Paste is added only once per row.
+- Test: tests/browser/stopsdone70.js (390px).
