@@ -611,3 +611,8 @@ Defaults must be recomputed until the user picks by hand; a default cached befor
 - ✓ Done commits on pointerup (touch) as well as click. The 10px scroll-click guard was swallowing a slightly moved tap, so Done did nothing; the save redraw also collapsed Stops and jumped the page.
 - Stop rows insert a Paste button after the address box. decoLoc then ran again after ✓ Done was added and shoved Paste between the input and Done, so Done looked at Paste instead of the field and did not clear the edit. Done now finds the field by its key, and Paste is added only once per row.
 - Test: tests/browser/stopsdone70.js (390px).
+
+## 2026-12-22 Extra charges (add-on fees)
+- Discounts (`s.disc=[{a,r}]`) are Actuals notes: they show −$ on the card and in the Discounts box, but they do not change `trip().exp`. Extra charges are the add-on opposite: `s.xtra=[{a,r}]`, missing = $0, and the sum is added to `trip().exp` / Expected (charge) / split / compare fare / Acknowledge customer total. Wear, gas, and owed stay mileage costs.
+- UI: Extra charges box sits in `.adjrow` with Discounts. Each box is `min-width:min(220px,100%)`, so on a 390px phone Extra charges wraps directly under Discounts instead of squeezing the note. Same popup pattern as discounts (amount + optional note + quick picks). Edit is on the extra row so a saved fee can be changed without deleting it. Saving uses `dsKeepView` and keeps the Extra charges box still. Persist via `LS.st` (kv-sync), same as discounts.
+- Tests: `tests/extracharge70.js`, `tests/browser/extracharge70.js` (390×844).
