@@ -129,7 +129,9 @@ const stopsInfo = () => {
         doneStill: !!document.querySelector('.fdone'),
       };
     });
-    return { box, after, jump: Math.abs(after.sy - Math.round(box.sy)), headerMove: after.top != null && box.top != null ? Math.abs(after.top - box.top) : 99 };
+    // Keep the Stops header (what you were looking at) still. scrollY may change when the save
+    // grows content above the fold; freezing scrollY is what used to shove the header down ~68px.
+    return { box, after, jump: after.top != null && box.top != null ? Math.abs(after.top - box.top) : 99, syJump: Math.abs(after.sy - Math.round(box.sy)), headerMove: after.top != null && box.top != null ? Math.abs(after.top - box.top) : 99 };
   };
 
   const editLast = async (ch) => {
