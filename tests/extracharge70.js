@@ -1,0 +1,23 @@
+// node tests/extracharge70.js — extra charges add to trip().exp; missing xtra stays $0
+const fs=require('fs');
+const src=[...fs.readFileSync(__dirname+'/../index.html','utf8').matchAll(/<script(?: type="text\/x-ds")?>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n');
+const pick=n=>{const m=src.match(new RegExp('function '+n+'\\([^]*?\\n'));if(!m)throw 'missing '+n;return m[0]};
+const env=`var R2=x=>Math.round((x+1e-9)*100)/100;var CFG={mpg:12,wait:12.5,wear:0.2,rates:[{from:'2000-01-01',rate:1.10},{from:'2026-10-14',rate:1.35},{from:'2026-10-15',rate:1.30}]};var JR={};function ratios(){return{mi:1.1,t:1.1}};function ymd(d){return d.toISOString().slice(0,10)};function gasFor(){return{gas:4.08,date:'2026-10-21',exact:1}};`;
+const rf=src.match(/function rateFor\([^]*?\n/);
+eval(env+(rf?rf[0]:"function rateFor(d){let r=1.1;CFG.rates.forEach(x=>{if(ymd(d)>=x.from)r=x.rate});return r}")+pick('calc')+pick('l1miOf')+pick('legMiList')+pick('projMi')+pick('trip'));
+let ok=true;const T=(n,p)=>{ok=ok&&!!p;console.log(n,p?'ok':'FAIL')};
+const d=new Date('2026-10-21T09:00');
+const base=trip({hm:60,wh:8},d,'x');
+T('no extra: fare equals expected 296.8', R2(base.fare)===296.8 && R2(base.exp)===296.8 && base.xa===0);
+const miss=trip({hm:60,wh:8,disc:JSON.stringify([{a:20,r:'Promo'}])},d,'x');
+T('discount alone does not change expected (same as before)', R2(miss.exp)===296.8 && miss.xa===0);
+const one=trip({hm:60,wh:8,xtra:JSON.stringify([{a:40,r:'Trailer rental'}])},d,'x');
+T('extra $40 adds to expected', one.xa===40 && R2(one.exp)===336.8 && R2(one.fare)===296.8);
+const two=trip({hm:60,wh:8,xtra:JSON.stringify([{a:40,r:'Trailer rental'},{a:12.5,r:'Extra stop'}])},d,'x');
+T('two extras sum into expected', two.xa===52.5 && R2(two.exp)===349.3);
+const bad=trip({hm:60,wh:8,xtra:'not-json'},d,'x');
+T('bad xtra JSON defaults to 0', bad.xa===0 && R2(bad.exp)===296.8);
+const act=trip({hm:60,wh:8,mi:120,xtra:JSON.stringify([{a:40}])},d,'x');
+T('actual-miles expected includes extra', act.ac && R2(act.ac.total)===R2(296.8+40));
+T('wear/gas/owed stay mileage costs', R2(one.pwear)===R2(base.pwear) && R2(one.pgas)===R2(base.pgas) && R2(one.powed)===R2(base.powed));
+console.log(ok?'PASS':'FAIL');process.exit(ok?0:1);

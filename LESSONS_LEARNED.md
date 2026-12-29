@@ -606,8 +606,27 @@ Defaults must be recomputed until the user picks by hand; a default cached befor
 - Tests: tests/v69.js PASS, wait68/regression/sheet-wait68/still62 PASS on this branch.
 - Queued after v.69 (not in this commit): past/completed jobs Archive with search, built on Find job (see notes).
 
+## 2026-12-22 Stops stay open; Done tap on phones
+- Stops still start collapsed when a job card is opened, but expand is now remembered for that open card. v69 rebuilt Stops closed on every list redraw, so a route estimate, save, or other quiet re-render collapsed it "randomly".
+- ✓ Done commits on pointerup (touch) as well as click. The 10px scroll-click guard was swallowing a slightly moved tap, so Done did nothing; the save redraw also collapsed Stops and jumped the page.
+- Stop rows insert a Paste button after the address box. decoLoc then ran again after ✓ Done was added and shoved Paste between the input and Done, so Done looked at Paste instead of the field and did not clear the edit. Done now finds the field by its key, and Paste is added only once per row.
+- Test: tests/browser/stopsdone70.js (390px).
+
+## 2026-12-22 Extra charges (add-on fees)
+- Discounts (`s.disc=[{a,r}]`) are Actuals notes: they show −$ on the card and in the Discounts box, but they do not change `trip().exp`. Extra charges are the add-on opposite: `s.xtra=[{a,r}]`, missing = $0, and the sum is added to `trip().exp` / Expected (charge) / split / compare fare / Acknowledge customer total. Wear, gas, and owed stay mileage costs.
+- UI: Extra charges box sits in `.adjrow` with Discounts. Each box is `min-width:min(220px,100%)`, so on a 390px phone Extra charges wraps directly under Discounts instead of squeezing the note. Same popup pattern as discounts (amount + optional note + quick picks). Edit is on the extra row so a saved fee can be changed without deleting it. Saving uses `dsKeepView` and keeps the Extra charges box still. Persist via `LS.st` (kv-sync), same as discounts.
+- Tests: `tests/extracharge70.js`, `tests/browser/extracharge70.js` (390×844).
+
+## 2026-12-24 Done buttons stay on their own field; date/time Done matches Now
+- ✓ Done was unique per parent, not per field. Pickup miles / Wait hrs / split share `.secb`, Actuals miles / wait / revenue share `.secb`, and Wait "Type total" hours+minutes share one flex row. Focusing the second field left Done bound to the first field, so the tap saved the wrong box (or looked like Done jumped away). Each field now gets its own Done keyed by `fKey`. Date+time groups still share one Done.
+- Focusing a date/time field hid the 48px Now button and put a 38px Done in its place, so the card shrank 10px under the finger. Done now uses the same 48px height as Now.
+- Tapping Done removed the button tapAnchor was holding, and a blur during commit could save a sibling field. The keeper now anchors the field, commit swallows blur-change, and only the tapped Done's field is saved. Discount save/delete keeps the Discounts box still, same as Extra charges.
+- PR #2's `stopsdone70` treated "no jump" as unchanged `scrollY`. After a pickup Done the card grows ~130px (route/header), `scrollY` stayed put, and the Stops header still dropped 68px under the finger. Stillness is the header/field viewport top, not `scrollY`.
+- Test: `tests/browser/jumpdone71.js` (390×844).
+
 ## 2026-12-22 v.70 — Complete day advances; unfinished day rolls over at midnight
 - Current jobs used to be calendar today only (`overlapsDay` vs local midnight). Complete day collapsed today's cards onto `.donesec` and left tomorrow on the Upcoming tab. At midnight, `renderDriver()` switched Current to the new calendar day, so an unfinished day's jobs dropped off the list.
 - Work-day window is device-local (`LS.curFrom` / `LS.curThru`, not kv-synced). Complete day with nothing left open advances both ends to the day after `thru` and shows that day's jobs on Current. If the window is not completed and local time passes midnight (app left open, 60s day check, visibility restore, or reopen), `thru` grows through calendar today and the new day's jobs are added beside the unfinished day's jobs. Jobs stay keyed by uid, so a second tick does not duplicate cards or wipe `st` edits.
 - Upcoming starts the day after `thru`. Completing a rolled-over multi-day window advances past the last included day. Undo after Complete all restores the previous window as well as job status.
 - Tests: `tests/dayroll70.js`, `tests/browser/dayroll70.js`, `tests/browser/advance48.js`.
+- 2026-12-29: merged `origin/main` (v.71 Done/Stops/extra charges) into this branch. Version bumped to 2026-12-29.72. `rate.json` / `checkin.json` left as main has them.

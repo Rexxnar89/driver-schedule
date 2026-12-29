@@ -2,7 +2,7 @@
 const fs=require('fs');
 const src=fs.readFileSync(__dirname+'/../index.html','utf8');
 let bad=0;const ok=(c,t,x)=>{if(!c){bad++;console.log('FAIL',t,x||'')}else console.log('ok',t)};
-ok(/content="2026-12-22\.70"/.test(src),'app version is 2026-12-22.70');
+ok(/content="2026-12-29\.72"/.test(src),'app version is 2026-12-29.72');
 ok(/function curWin\(/.test(src)&&/function curAdvance\(/.test(src)&&/function curWinReset\(/.test(src),'work-day helpers exist');
 ok(/LS\.curFrom/.test(src)&&/LS\.curThru/.test(src),'window persisted in LS.curFrom / LS.curThru');
 ok(/if\(today>thru\)thru=today/.test(src),'midnight grows thru through calendar today');
