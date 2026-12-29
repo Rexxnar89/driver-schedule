@@ -623,3 +623,10 @@ Defaults must be recomputed until the user picks by hand; a default cached befor
 - Tapping Done removed the button tapAnchor was holding, and a blur during commit could save a sibling field. The keeper now anchors the field, commit swallows blur-change, and only the tapped Done's field is saved. Discount save/delete keeps the Discounts box still, same as Extra charges.
 - PR #2's `stopsdone70` treated "no jump" as unchanged `scrollY`. After a pickup Done the card grows ~130px (route/header), `scrollY` stayed put, and the Stops header still dropped 68px under the finger. Stillness is the header/field viewport top, not `scrollY`.
 - Test: `tests/browser/jumpdone71.js` (390×844).
+
+## 2026-12-22 v.70 — Complete day advances; unfinished day rolls over at midnight
+- Current jobs used to be calendar today only (`overlapsDay` vs local midnight). Complete day collapsed today's cards onto `.donesec` and left tomorrow on the Upcoming tab. At midnight, `renderDriver()` switched Current to the new calendar day, so an unfinished day's jobs dropped off the list.
+- Work-day window is device-local (`LS.curFrom` / `LS.curThru`, not kv-synced). Complete day with nothing left open advances both ends to the day after `thru` and shows that day's jobs on Current. If the window is not completed and local time passes midnight (app left open, 60s day check, visibility restore, or reopen), `thru` grows through calendar today and the new day's jobs are added beside the unfinished day's jobs. Jobs stay keyed by uid, so a second tick does not duplicate cards or wipe `st` edits.
+- Upcoming starts the day after `thru`. Completing a rolled-over multi-day window advances past the last included day. Undo after Complete all restores the previous window as well as job status.
+- Tests: `tests/dayroll70.js`, `tests/browser/dayroll70.js`, `tests/browser/advance48.js`.
+- 2026-12-29: merged `origin/main` (v.71 Done/Stops/extra charges) into this branch. Version bumped to 2026-12-29.72. `rate.json` / `checkin.json` left as main has them.
