@@ -623,3 +623,11 @@ Defaults must be recomputed until the user picks by hand; a default cached befor
 - Tapping Done removed the button tapAnchor was holding, and a blur during commit could save a sibling field. The keeper now anchors the field, commit swallows blur-change, and only the tapped Done's field is saved. Discount save/delete keeps the Discounts box still, same as Extra charges.
 - PR #2's `stopsdone70` treated "no jump" as unchanged `scrollY`. After a pickup Done the card grows ~130px (route/header), `scrollY` stayed put, and the Stops header still dropped 68px under the finger. Stillness is the header/field viewport top, not `scrollY`.
 - Test: `tests/browser/jumpdone71.js` (390×844).
+
+## 2026-12-30 Inline card edits and default view stability
+- Card Edit and the Times Start/End "Edit" links called `editJob`, which `show('newjob')` and `scrollTo(0,0)`. That left Current jobs and jumped thousands of pixels. Card Edit now fills the existing form and moves `#newjob` into the same card. `dcSet` parks the form before the list rebuild so the form is not destroyed.
+- Per-field pencils sit beside start, end, driver, vehicle, passengers, organizer, and trip type. Actual/wait/leg times already had inputs. Calculated totals, weather, created-at, and route estimates stay read-only.
+- End before start rolls to the next day. Saved values go through `saveCard` / `setSt` / `LS.saved`.
+- Keepers were still opt-in and driver-card specific. Keyboard close (`visualViewport`) was not part of tapAnchor. `dsStay` is now the default: last touched control, delayed re-renders, and keyboard close. Navigation still uses `dsOwnScroll` / `_dsNav`.
+- Moving `#newjob` into a card fires MutationObservers. Remount must be idempotent and debounced, or the page freezes. After card Edit, do not keep anchoring a now-hidden Edit button.
+- Rule sheet: `AGENTS.md` and `.cursor/rules/no-jump.mdc`. Tests: `node tests/browser/still72.js`, `node tests/browser/inline72.js`, `node tests/sync72.js`.
