@@ -148,23 +148,25 @@ const killer = setTimeout(() => { console.log('EDITORS73 TIMEOUT'); try { _b && 
       const textRect = btn => {
         const host = btn.closest('.iedrow, .jend, .cbadge') || btn.parentElement;
         const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
-        let node;
+        let node, last = null;
         while ((node = walker.nextNode())) {
           if (node.parentElement && node.parentElement.closest('.ied, .iedbox')) continue;
-          if (!/\d/.test(node.textContent || '')) continue;
+          if (!(node.textContent || '').trim()) continue;
+          if (btn.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) continue;
           const range = document.createRange();
           range.selectNodeContents(node);
-          const r = range.getBoundingClientRect();
-          if (r.width) return r;
+          const rects = [...range.getClientRects()].filter(r => r.width);
+          if (rects.length) last = rects[rects.length - 1];
         }
-        return null;
+        return last;
       };
       return ['Edit leg 2 pickup time', 'Edit start time', 'Edit end time'].map(label => {
         const btn = document.querySelector('.jc.open .ied[aria-label="' + label + '"]');
         const text = btn && textRect(btn);
         const icon = btn && btn.getBoundingClientRect();
-        const same = !!(text && icon && Math.abs((icon.top + icon.height / 2) - (text.top + text.height / 2)) < 14 && icon.left >= text.right - 1);
-        return { label, same, gap: text && icon ? icon.left - text.right : null };
+        const gap = text && icon ? icon.left - text.right : null;
+        const same = !!(text && icon && Math.abs((icon.top + icon.height / 2) - (text.top + text.height / 2)) < 14 && gap >= -1 && gap <= 14);
+        return { label, same, gap };
       });
     });
     ok(width + ' header pencils stay beside their time', beside.every(x => x.same), beside);

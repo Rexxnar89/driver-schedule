@@ -53,10 +53,12 @@ document.addEventListener('DOMContentLoaded',()=>{document.body.insertAdjacentHT
 .ied{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:22px;min-height:22px;width:22px;height:22px;margin:0 0 0 2px;padding:0;border:0;border-radius:4px;background:transparent;color:#455a64;font-size:.95rem;font-weight:600;line-height:1;opacity:.9;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;position:relative;z-index:3;box-shadow:none;text-shadow:none;vertical-align:middle}
 .ied::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 .ied{flex-shrink:0}
-.iedrow{display:inline-flex;align-items:center;flex-wrap:nowrap;gap:6px;flex:1 1 auto;min-width:0;max-width:100%}
-.iedrow>span{flex:0 1 auto;min-width:0;white-space:normal;overflow:visible}
-.jdate>.iedrow{flex:1 1 10em;min-width:0;max-width:100%}
+.iedrow{display:inline-flex;align-items:center;flex-wrap:nowrap;gap:4px;flex:0 1 auto;min-width:0;max-width:100%}
+.iedrow>span{flex:0 1 auto!important;min-width:0;white-space:normal;overflow:visible}
+.jdate>.iedrow{flex:0 1 auto;min-width:0;max-width:100%}
 .jdate>.cbadge{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;max-width:100%}
+.cbadge>.iedrow{flex:0 1 auto;max-width:100%}
+.donesec .jdate .cbadge .iedrow,.donesec .jdate .cbadge .iedrow>span{font-size:inherit!important;padding:0!important}
 .iedval{flex-wrap:nowrap}
 .secb>div:has(>.iedval){display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap}
 .jend{display:inline-flex!important;align-items:center;flex-wrap:wrap;white-space:normal!important;gap:6px;max-width:100%}
@@ -2593,7 +2595,7 @@ function editorHost(anchor){
   const top = anchor.getBoundingClientRect().top;
   /* Keep the editor out of nowrap header rows. Inside those rows it squeezed the time text
      to one character or pushed Save/Cancel off the card and widened the page. */
-  const host = anchor.closest('.iedrow') || anchor.closest('.jend') || anchor.closest('.secb > div') || anchor.parentElement || anchor;
+  const host = anchor.closest('.jdate > .iedrow') || anchor.closest('.jdate > .cbadge') || anchor.closest('.jend') || anchor.closest('.iedrow') || anchor.closest('.secb > div') || anchor.parentElement || anchor;
   host.insertAdjacentElement('afterend', box);
   /* .jdate is a flex row. .jend and the completed badge use order, so an editor with the
      default order lands above the line it edits. Keep the editor in that line's order. */
@@ -2670,11 +2672,17 @@ function decorateCard(card){
         else { try{ legSet(u, legN-2, 't', v); }catch(_){ setStart(u, v); } }
       });
     };
-    /* The leg line is only about 244px wide beside Duplicate. Put the pencil next to the
-       time, before the Leg badge, so it stays on that line instead of dropping below it. */
+    /* Keep the leg time and its pencil in one nowrap row. A bare text node lets the pencil
+       wrap onto the next line when the header is narrow, and the start span's inline
+       flex:1 1 auto otherwise stretches and parks that pencil on the far right. */
     const legBadge = [...legLine.querySelectorAll('span')].find(s => /Leg\s+\d+/.test(s.textContent || ''));
-    if(legBadge) legLine.insertBefore(b, legBadge);
-    else legLine.appendChild(b);
+    const row = document.createElement('span');
+    row.className = 'iedrow';
+    const txt = document.createElement('span');
+    while(legLine.firstChild && legLine.firstChild !== legBadge) txt.appendChild(legLine.firstChild);
+    row.appendChild(txt);
+    row.appendChild(b);
+    legLine.insertBefore(row, legBadge || null);
   }
   const startSpan = card.querySelector('.jdate > span:not(.cbadge):not(.iedrow)');
   if(startSpan && !startSpan.dataset.ied){
@@ -2688,6 +2696,7 @@ function decorateCard(card){
     };
     const row = document.createElement('div');
     row.className = 'iedrow';
+    startSpan.style.flex = '0 1 auto';
     startSpan.before(row);
     row.appendChild(startSpan);
     row.appendChild(b);

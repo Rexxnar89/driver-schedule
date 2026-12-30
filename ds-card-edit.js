@@ -227,7 +227,7 @@ function editorHost(anchor){
   const top = anchor.getBoundingClientRect().top;
   /* Keep the editor out of nowrap header rows. Inside those rows it squeezed the time text
      to one character or pushed Save/Cancel off the card and widened the page. */
-  const host = anchor.closest('.iedrow') || anchor.closest('.jend') || anchor.closest('.secb > div') || anchor.parentElement || anchor;
+  const host = anchor.closest('.jdate > .iedrow') || anchor.closest('.jdate > .cbadge') || anchor.closest('.jend') || anchor.closest('.iedrow') || anchor.closest('.secb > div') || anchor.parentElement || anchor;
   host.insertAdjacentElement('afterend', box);
   /* .jdate is a flex row. .jend and the completed badge use order, so an editor with the
      default order lands above the line it edits. Keep the editor in that line's order. */
@@ -304,11 +304,17 @@ function decorateCard(card){
         else { try{ legSet(u, legN-2, 't', v); }catch(_){ setStart(u, v); } }
       });
     };
-    /* The leg line is only about 244px wide beside Duplicate. Put the pencil next to the
-       time, before the Leg badge, so it stays on that line instead of dropping below it. */
+    /* Keep the leg time and its pencil in one nowrap row. A bare text node lets the pencil
+       wrap onto the next line when the header is narrow, and the start span's inline
+       flex:1 1 auto otherwise stretches and parks that pencil on the far right. */
     const legBadge = [...legLine.querySelectorAll('span')].find(s => /Leg\s+\d+/.test(s.textContent || ''));
-    if(legBadge) legLine.insertBefore(b, legBadge);
-    else legLine.appendChild(b);
+    const row = document.createElement('span');
+    row.className = 'iedrow';
+    const txt = document.createElement('span');
+    while(legLine.firstChild && legLine.firstChild !== legBadge) txt.appendChild(legLine.firstChild);
+    row.appendChild(txt);
+    row.appendChild(b);
+    legLine.insertBefore(row, legBadge || null);
   }
   const startSpan = card.querySelector('.jdate > span:not(.cbadge):not(.iedrow)');
   if(startSpan && !startSpan.dataset.ied){
@@ -322,6 +328,7 @@ function decorateCard(card){
     };
     const row = document.createElement('div');
     row.className = 'iedrow';
+    startSpan.style.flex = '0 1 auto';
     startSpan.before(row);
     row.appendChild(startSpan);
     row.appendChild(b);
