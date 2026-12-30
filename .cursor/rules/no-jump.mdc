@@ -9,7 +9,8 @@ The spot the user touched must stay stationary on screen.
 
 - In-place actions (Done, Save, add, remove, toggle, inline edit, keyboard close, delayed re-render, sync) must not move the page.
 - Only deliberate navigation may move the view: Find, Next job, flashCard, Complete day glide, tab switches, Create job from the nav.
-- Stability is the default via `dsStay`. Do not add a second scroll keeper.
+- Stability is the default via `dsStay` on every in-place tap, including Done, keyboard close, and delayed sync. Do not add a second scroll keeper.
+- Re-find a rebuilt control by a stable key, never by a repeated label. If it disappeared, keep a nearby anchor still.
 - Never `scrollTo(0,0)` after a job-card Edit, Save, Done, or Cancel.
 - Card Edit opens the existing form inside the same card.
 - Judge stillness by the touched element's viewport top, not `scrollY`.

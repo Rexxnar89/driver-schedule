@@ -64,61 +64,82 @@ function setStart(u, iso){
 
 /* ---------- default stay: the touched spot stays on screen ---------- */
 (()=>{
-  let A=null, own=0, finger=0, navUntil=0;
+  let A=null, own=0, finger=0, navUntil=0, ty=null, sy0=0;
+  const shown = el => !!(el && el.isConnected && el.getClientRects && el.getClientRects().length && el.getBoundingClientRect().height > 0);
   const keyOf = el => {
     if(!el) return null;
-    if(el.id) return {id:el.id};
-    if(el.dataset && el.dataset.stay) return {stay:el.dataset.stay};
-    const oc = el.getAttribute && el.getAttribute('onclick');
-    if(oc) return {oc, tag:el.tagName};
-    if(el.classList && el.classList.contains('fdone') && el.dataset.fk) return {fk:el.dataset.fk};
     const card = el.closest && el.closest('.jc');
-    if(card && typeof fKey==='function' && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) return {fk:fKey(el), card:uidOf(card)};
-    return {tag:el.tagName, cls:String(el.className||'').slice(0,40)};
+    const k = { card: card ? uidOf(card) : '' };
+    if(el.id) k.id = el.id;
+    if(el.dataset && el.dataset.stay) k.stay = el.dataset.stay;
+    const oc = el.getAttribute && el.getAttribute('onclick');
+    if(oc) k.oc = oc;
+    if(el.classList && el.classList.contains('fdone') && el.dataset.fk) k.fk = el.dataset.fk;
+    if(card && typeof fKey==='function' && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) k.fk = fKey(el);
+    return k;
   };
   const find = k => {
     if(!k) return null;
-    if(k.id){ const n=$(k.id); if(n) return n; }
-    if(k.stay){ const n=document.querySelector('[data-stay="'+k.stay.replace(/"/g,'')+'"]'); if(n) return n; }
+    if(k.id){ const n=$(k.id); if(shown(n)) return n; }
+    if(k.stay){ const n=document.querySelector('[data-stay="'+String(k.stay).replace(/"/g,'')+'"]'); if(shown(n)) return n; }
     if(k.fk){
-      const cards = k.card ? [...document.querySelectorAll('#driver .jc')].filter(c=>uidOf(c)===k.card) : [...document.querySelectorAll('.jc')];
+      const cards = k.card ? [...document.querySelectorAll('.jc')].filter(c=>uidOf(c)===k.card) : [...document.querySelectorAll('.jc')];
       for(const c of cards){
         const hit=[...c.querySelectorAll('input,select,textarea')].find(x=>typeof fKey==='function'&&fKey(x)===k.fk);
-        if(hit) return hit;
+        if(shown(hit)) return hit;
       }
     }
-    if(k.stay) return null;
-    return A && A.el && A.el.isConnected ? A.el : null;
+    if(k.oc){
+      const root = k.card ? [...document.querySelectorAll('.jc')].find(c=>uidOf(c)===k.card) : document;
+      const hit = root && [...root.querySelectorAll('[onclick]')].find(x=>x.getAttribute('onclick')===k.oc);
+      if(shown(hit)) return hit;
+    }
+    return null;
+  };
+  const holdOf = el => {
+    if(!el || !el.closest) return null;
+    const card = el.closest('.jc');
+    if(card){ const h = card.querySelector('.jh'); if(shown(h)) return h; if(shown(card)) return card; }
+    return el.closest('.secw, section, .card, main') || null;
   };
   const live = () => {
     if(!A) return null;
-    if(A.el && A.el.isConnected) return A.el;
-    /* Only re-find by a stable key after a rebuild. Never chase a different button by onclick text. */
-    if(A.k && (A.k.stay || A.k.fk || A.k.id)){ const n = find(A.k); if(n) A.el=n; return n; }
+    if(Date.now() - A.t > 8000){ A=null; return null; }
+    if(shown(A.el)) return A.el;
+    const n = find(A.k);
+    if(shown(n)){ A.el = n; A.top = A.elTop; return n; }
+    /* Control disappeared: keep the nearby card header / section still. */
+    if(shown(A.hold)){ A.usingHold = 1; return A.hold; }
+    const h = holdOf(A.el);
+    if(shown(h)){ A.hold = h; A.holdTop = h.getBoundingClientRect().top; A.usingHold = 1; return h; }
     return null;
   };
   let fixing = 0, hops = 0;
   const fix = () => {
     if(own || fixing || !A) return;
     if(Date.now() < (window._dsNav||0) || Date.now() < navUntil) return;
-    if(finger && Date.now()-finger < 1200) return;
-    const el = live(); if(!el || !el.offsetParent && el!==document.body) return;
+    if(finger && Date.now()-finger < 900) return;
+    const el = live(); if(!el) return;
+    const want = A.usingHold ? A.holdTop : A.top;
     const top = el.getBoundingClientRect().top;
-    const d = top - A.top;
+    const d = top - want;
     if(Math.abs(d) > 1){
-      if(++hops > 12) return;
+      if(++hops > 16) return;
       fixing = 1; own = 1;
-      try{ (window.dsOwnScroll|| (f=>f()))(()=>scrollBy(0,d)); }
+      try{ (window.dsOwnScroll || (f=>f()))(()=>scrollBy(0, d)); }
       finally { own = 0; fixing = 0; }
-      const t2 = el.isConnected ? el.getBoundingClientRect().top : null;
-      if(t2!=null) A.top = t2;
+      if(shown(el)){
+        const t2 = el.getBoundingClientRect().top;
+        if(A.usingHold) A.holdTop = t2; else A.top = t2;
+      }
       A.sy = scrollY;
     } else hops = 0;
   };
   const arm = el => {
     if(!el || !el.getBoundingClientRect) return;
-    hops = 0; gen++;
-    A = { el, k:keyOf(el), top:el.getBoundingClientRect().top, sy:scrollY, t:Date.now() };
+    hops = 0;
+    const hold = holdOf(el);
+    A = { el, k:keyOf(el), top:el.getBoundingClientRect().top, elTop:el.getBoundingClientRect().top, hold, holdTop: hold ? hold.getBoundingClientRect().top : 0, usingHold:0, sy:scrollY, t:Date.now() };
   };
   const pick = t => {
     if(!t || !t.closest) return t;
@@ -132,31 +153,28 @@ function setStart(u, iso){
       const g = b.closest('.dtp'); const inp = g && (g.querySelector('input:focus')||g.querySelector('input'));
       if(inp) return inp;
     }
+    if(t.closest('.iedbox')){
+      const box = t.closest('.iedbox');
+      const pen = box.previousElementSibling && box.previousElementSibling.classList && box.previousElementSibling.classList.contains('ied') ? box.previousElementSibling : box.parentElement && box.parentElement.querySelector('.ied');
+      if(pen) return pen;
+    }
     return t.closest('button,a,summary,label,input,select,textarea,.sech,.jh,.ied,.chip,[onclick]') || t;
   };
-  document.addEventListener('pointerdown', e => { if(e.isPrimary===false) return; arm(pick(e.target)); }, {capture:true, passive:true});
-  document.addEventListener('touchstart', e => { const t=e.touches&&e.touches[0]; if(!t) return; const el=document.elementFromPoint(t.clientX,t.clientY); arm(pick(el)); }, {capture:true, passive:true});
-  let ty=null;
-  addEventListener('touchstart', e => { ty = e.touches&&e.touches[0] ? e.touches[0].clientY : null; }, {passive:true, capture:true});
-  addEventListener('touchmove', e => { const y=e.touches&&e.touches[0]?e.touches[0].clientY:null; if(ty!=null && y!=null && Math.abs(y-ty)>10){ finger=Date.now(); A=null; } }, {passive:true, capture:true});
+  document.addEventListener('pointerdown', e => { if(e.isPrimary===false) return; sy0 = scrollY; arm(pick(e.target)); }, {capture:true, passive:true});
+  document.addEventListener('touchstart', e => { const t=e.touches&&e.touches[0]; if(!t) return; ty = t.clientY; sy0 = scrollY; const el=document.elementFromPoint(t.clientX,t.clientY); arm(pick(el)); }, {capture:true, passive:true});
+  addEventListener('touchmove', e => {
+    const y=e.touches&&e.touches[0]?e.touches[0].clientY:null;
+    if(ty!=null && y!=null && Math.abs(y-ty)>24 && Math.abs(scrollY-sy0)>8){ finger=Date.now(); A=null; }
+  }, {passive:true, capture:true});
   addEventListener('wheel', () => { finger=Date.now(); A=null; }, {passive:true, capture:true});
-  addEventListener('scroll', () => { if(own) return; if(finger && Date.now()-finger<1200){ A=null; } }, {passive:true});
-  let gen = 0;
-  const later = () => { const g = ++gen; const run = () => { if(g===gen) fix(); }; run(); requestAnimationFrame(run); };
-  let stayTick = 0;
-  /* Card/list mutations are already kept still by tapAnchor and formstill.
-     dsStay only corrects leftover keyboard / visualViewport shifts so it does not double-scroll. */
+  addEventListener('scroll', () => { if(own) return; if(finger && Date.now()-finger<900) A=null; }, {passive:true});
+  const later = () => { fix(); requestAnimationFrame(fix); setTimeout(fix, 80); setTimeout(fix, 240); setTimeout(fix, 700); };
+  /* Immediate card rebuilds stay with tapAnchor / formstill. dsStay corrects whatever is left
+     after the tap, including delayed sync and keyboard close, without fighting those keepers. */
+  document.addEventListener('pointerup', () => { if(A) later(); }, true);
+  document.addEventListener('click', () => { if(A) later(); }, true);
   if(window.visualViewport){
-    let lastH = visualViewport.height, lastTop = visualViewport.offsetTop;
-    const onVV = () => {
-      const h = visualViewport.height, t = visualViewport.offsetTop;
-      const closed = h > lastH + 40;
-      lastH = h; lastTop = t;
-      if(!A) return;
-      /* Keyboard close after Done: keep the field that was edited. Keyboard open may move the field just enough to stay above the keys; still correct leftover jumps after the browser settles. */
-      requestAnimationFrame(()=>{ fix(); setTimeout(fix, 80); });
-      if(closed) setTimeout(fix, 200);
-    };
+    const onVV = () => { if(!A) return; requestAnimationFrame(()=>{ fix(); setTimeout(fix, 80); setTimeout(fix, 220); }); };
     visualViewport.addEventListener('resize', onVV);
     visualViewport.addEventListener('scroll', onVV);
   }
@@ -188,24 +206,24 @@ function timeEditor(box, value, onSave){
   const d = value ? new Date(value) : new Date();
   const ok = d && !isNaN(d);
   box.innerHTML = `<input type="date" value="${ok?ymdL(d):''}"><input type="time" value="${ok?hhmm(d):''}"><button type="button" class="btn ok iedsave">Save</button><button type="button" class="btn iedcancel">Cancel</button>`;
-  box.querySelector('.iedcancel').onclick = () => box.remove();
+  box.querySelector('.iedcancel').onclick = () => { box.remove(); try{ window.dsStay && dsStay(); }catch(_){} };
   box.querySelector('.iedsave').onclick = () => {
     const dv = box.querySelector('input[type=date]').value, tv = box.querySelector('input[type=time]').value;
     if(!dv || !tv){ box.querySelector('input[type=time]').style.outline='2px solid #c62828'; return; }
-    onSave(dv+'T'+tv); box.remove();
+    onSave(dv+'T'+tv); box.remove(); try{ window.dsStay && dsStay(); }catch(_){}
   };
 }
 function textEditor(box, value, onSave, type){
   box.innerHTML = `<input type="${type||'text'}" value="${E(value??'')}"><button type="button" class="btn ok iedsave">Save</button><button type="button" class="btn iedcancel">Cancel</button>`;
   const inp = box.querySelector('input');
-  box.querySelector('.iedcancel').onclick = () => box.remove();
-  box.querySelector('.iedsave').onclick = () => { onSave(inp.value); box.remove(); };
+  box.querySelector('.iedcancel').onclick = () => { box.remove(); try{ window.dsStay && dsStay(); }catch(_){} };
+  box.querySelector('.iedsave').onclick = () => { onSave(inp.value); box.remove(); try{ window.dsStay && dsStay(); }catch(_){} };
   setTimeout(()=>{ try{ inp.focus({preventScroll:true}); }catch(e){} }, 30);
 }
 function selectEditor(box, value, options, onSave){
   box.innerHTML = `<select>${options.map(o=>`<option value="${E(o.v)}"${String(o.v)===String(value)?' selected':''}>${E(o.t)}</option>`).join('')}</select><button type="button" class="btn ok iedsave">Save</button><button type="button" class="btn iedcancel">Cancel</button>`;
-  box.querySelector('.iedcancel').onclick = () => box.remove();
-  box.querySelector('.iedsave').onclick = () => { onSave(box.querySelector('select').value); box.remove(); };
+  box.querySelector('.iedcancel').onclick = () => { box.remove(); try{ window.dsStay && dsStay(); }catch(_){} };
+  box.querySelector('.iedsave').onclick = () => { onSave(box.querySelector('select').value); box.remove(); try{ window.dsStay && dsStay(); }catch(_){} };
 }
 function pencil(stay, title){
   const b = document.createElement('button');
@@ -231,7 +249,7 @@ function decorateCard(card){
   const s = (()=>{ try{ return SJ(j); }catch(e){ return {}; } })();
   const P = (()=>{ try{ return projTimes(j,s); }catch(e){ return {ps:j.start, pe:j.endT}; } })();
 
-  const startSpan = card.querySelector('.jdate > span');
+  const startSpan = card.querySelector('.jdate > span:not(.cbadge):not(.iedrow)');
   if(startSpan && !startSpan.dataset.ied){
     startSpan.dataset.ied = '1';
     const b = pencil(u+':start', 'Edit start time');
@@ -241,7 +259,11 @@ function decorateCard(card){
       const box = editorHost(b);
       timeEditor(box, j.start, v => setStart(u, v));
     };
-    startSpan.after(b);
+    const row = document.createElement('div');
+    row.className = 'iedrow';
+    startSpan.before(row);
+    row.appendChild(startSpan);
+    row.appendChild(b);
   }
   const endEl = card.querySelector('.jend');
   if(endEl && !endEl.dataset.ied){
@@ -294,7 +316,7 @@ function decorateCard(card){
         'Trip type': () => { const b=pencil(u+':tt','Edit trip type'); b.onclick=e=>{e.stopPropagation();closeEditors(card);selectEditor(editorHost(b), (s.tt||j.tt||'rt'), [{v:'rt',t:'Round trip'},{v:'split',t:'Split'},{v:'ow',t:'One way'}], v=>{ try{ setSt(u,'tt',v); }catch(_){ } saveJobFields(u,{}); });}; return b; },
         'Trailer / Equip.': () => { const b=pencil(u+':eq','Edit trailer / equipment'); b.onclick=e=>{e.stopPropagation(); editJob(u);}; return b; }
       };
-      if(map[lab]){ row.dataset.ied='1'; val.appendChild(map[lab]()); }
+      if(map[lab]){ row.dataset.ied='1'; val.classList.add('iedval'); val.appendChild(map[lab]()); }
     });
   }
 

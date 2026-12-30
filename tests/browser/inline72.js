@@ -52,6 +52,22 @@ const killer = setTimeout(() => { console.log('INLINE72 TIMEOUT'); try { _b && _
   await W(300);
 
   const labels = await pg.evaluate(() => [...document.querySelectorAll('#driver .jc.open .ied')].map(b => b.getAttribute('aria-label')));
+  const pencilUi = await pg.evaluate(() => {
+    const start = document.querySelector('#driver .jc.open .ied[aria-label="Edit start time"]');
+    const end = document.querySelector('#driver .jc.open .ied[aria-label="Edit end time"]');
+    const sr = start.getBoundingClientRect();
+    const er = end.getBoundingClientRect();
+    const st = start.previousElementSibling.getBoundingClientRect();
+    const et = end.parentElement.getBoundingClientRect();
+    const cs = getComputedStyle(start);
+    return {
+      startW: sr.width, startH: sr.height, endW: er.width, endH: er.height,
+      startSameLine: Math.abs((sr.top + sr.height / 2) - (st.top + st.height / 2)) < 16,
+      endSameLine: Math.abs((er.top + er.height / 2) - (et.top + et.height / 2)) < 18,
+      border: cs.borderTopWidth, color: cs.color, bg: cs.backgroundColor,
+    };
+  });
+  ok('pencils are 44px and stay beside the time', pencilUi.startW >= 44 && pencilUi.startH >= 44 && pencilUi.endW >= 44 && pencilUi.startSameLine && pencilUi.endSameLine, pencilUi);
   ok('start pencil', labels.includes('Edit start time'), labels);
   ok('end pencil', labels.includes('Edit end time'), labels);
   ok('driver pencil', labels.includes('Edit driver'), labels);

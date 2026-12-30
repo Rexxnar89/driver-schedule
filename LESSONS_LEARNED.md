@@ -629,5 +629,8 @@ Defaults must be recomputed until the user picks by hand; a default cached befor
 - Per-field pencils sit beside start, end, driver, vehicle, passengers, organizer, and trip type. Actual/wait/leg times already had inputs. Calculated totals, weather, created-at, and route estimates stay read-only.
 - End before start rolls to the next day. Saved values go through `saveCard` / `setSt` / `LS.saved`.
 - Keepers were still opt-in and driver-card specific. Keyboard close (`visualViewport`) was not part of tapAnchor. `dsStay` is now the default: last touched control, delayed re-renders, and keyboard close. Navigation still uses `dsOwnScroll` / `_dsNav`.
+- tapAnchor re-found a rebuilt button by its label. Cards have many `Now`, `Paste`, and `✕` buttons, so the keeper could hold the wrong sibling and the page jumped. Re-find only by field key, `data-stay`, id, or a unique `onclick`. A phone tap often wobbles more than 10px; that must not drop the anchor before the keyboard closes.
+- `still72.js` must tap the discovered controls, not only count them. If a control disappears, measure the card header. The suite also injects a jumping control and fails if that jump is not detected.
+- Start-time pencil wrapped because the date span grew across the row. Keep the time and pencil in one nowrap row, with a 44px bordered button.
 - Moving `#newjob` into a card fires MutationObservers. Remount must be idempotent and debounced, or the page freezes. After card Edit, do not keep anchoring a now-hidden Edit button.
 - Rule sheet: `AGENTS.md` and `.cursor/rules/no-jump.mdc`. Tests: `node tests/browser/still72.js`, `node tests/browser/inline72.js`, `node tests/sync72.js`.

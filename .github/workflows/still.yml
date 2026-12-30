@@ -24,6 +24,10 @@ jobs:
         run: node tests/browser/inline72.js
         env:
           CHROME: /usr/bin/google-chrome
+      - name: Persist edits and drafts
+        run: node tests/browser/persist72.js
+        env:
+          CHROME: /usr/bin/google-chrome
       - name: No-jump suite
         run: node tests/browser/still72.js
         env:

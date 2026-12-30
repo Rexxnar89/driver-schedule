@@ -12,14 +12,15 @@ Only deliberate navigation may move the view: Find, Next job, flashCard / jump t
 
 ### How to comply
 
-1. Stability is the default. Existing keepers (`tapAnchor`, `formstill`) hold list and form controls still after rebuilds. `dsStay` keeps the last touched control still when the phone keyboard opens or closes (`visualViewport`). Do not invent a second scroll keeper.
+1. Stability is the default. `dsStay` arms on every tap, anywhere in the app, and keeps that control still through rebuilds, delayed sync, and keyboard open/close (`visualViewport`). `tapAnchor` and `formstill` still help, but a new control must not need its own keeper. Do not invent a second scroll keeper.
 2. Do not call `scrollTo`, `scrollBy`, or `scrollIntoView` from an in-place handler. If a jump is required for navigation, wrap it in `dsOwnScroll` and set `_dsNav`.
 3. Never `scrollTo(0,0)` after Edit, Save, Done, or Cancel on a job card.
 4. Card-level Edit opens the existing Create/Edit form inside that same card. Do not send the user to the Create job page for a card edit.
-5. Measure stillness as the touched element's viewport top, not `scrollY`. Content above the finger may grow; the finger spot must not.
-6. After a rebuild, re-find the touched control by a stable key (`data-stay`, field key, id). Do not re-find an input by its text.
-7. Keyboard close changes `visualViewport`. Keep the edited field still after the viewport settles.
+5. Measure stillness as the touched element's viewport top, not `scrollY`. Content above the finger may grow; the finger spot must not. If the control disappears, measure a nearby stable anchor such as the card header.
+6. After a rebuild, re-find the touched control by a stable key (`data-stay`, field key, id, or a unique `onclick`). Do not re-find a control by a label that repeats (`Now`, `Paste`, `✕`).
+7. Keyboard close changes `visualViewport` while the layout viewport stays. A Done tap often wobbles more than 10px; that wobble is still a tap. Keep the edited field still after the viewport settles.
 8. Bump `<meta name="ds-ver">` and `sw.js` `VER` together on every release.
+9. Edit pencils stay beside the value, at least 44×44, with a visible border. Do not leave a pencil on its own line.
 
 ### Tests
 
