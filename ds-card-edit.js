@@ -46,6 +46,35 @@ function setEnd(u, iso){
     try{ saveCard(u); }catch(e){}
   });
 }
+function legOnCard(card){
+  const badge = card && card.querySelector('.jdate > .cbadge');
+  const m = badge && String(badge.textContent || '').match(/Leg\s+(\d+)/);
+  return m ? +m[1] : 0;
+}
+function shownEnd(card, j, P){
+  const n = legOnCard(card);
+  if(n > 1 && j && j.start && P && P.pe){
+    const legs = (()=>{ try{ const s=SJ(j); return Array.isArray(s.legs)?s.legs:[]; }catch(_){ return []; } })();
+    const leg = legs[n-2];
+    if(leg && leg.t) return new Date(+new Date(leg.t) + (P.pe - j.start));
+  }
+  return (P && P.pe) || (j && j.endT);
+}
+function saveShownEnd(card, u, iso){
+  const j = jobOf(u); if(!j || !iso) return;
+  const n = legOnCard(card);
+  const shown = new Date(iso);
+  if(n > 1 && j.start && !isNaN(shown)){
+    const legs = (()=>{ try{ const s=SJ(j); return Array.isArray(s.legs)?s.legs:[]; }catch(_){ return []; } })();
+    const leg = legs[n-2];
+    if(leg && leg.t){
+      const pe = new Date(+j.start + (shown - new Date(leg.t)));
+      setEnd(u, dtStr(pe));
+      return;
+    }
+  }
+  setEnd(u, iso);
+}
 function setStart(u, iso){
   const j = jobOf(u); if(!j || !iso) return;
   const d = new Date(iso); if(isNaN(d)) return;
@@ -196,7 +225,10 @@ function editorHost(anchor){
   box.addEventListener('click', e => e.stopPropagation());
   box.addEventListener('pointerdown', e => e.stopPropagation());
   const top = anchor.getBoundingClientRect().top;
-  anchor.insertAdjacentElement('afterend', box);
+  /* Keep the editor out of nowrap header rows. Inside those rows it squeezed the time text
+     to one character or pushed Save/Cancel off the card and widened the page. */
+  const host = anchor.closest('.iedrow') || anchor.closest('.jend') || anchor.closest('.secb > div') || anchor.parentElement || anchor;
+  host.insertAdjacentElement('afterend', box);
   const d = anchor.getBoundingClientRect().top - top;
   if(Math.abs(d)>1) (window.dsOwnScroll|| (f=>f()))(()=>scrollBy(0,d));
   try{ window.dsStayArm && dsStayArm(anchor); }catch(_){}
@@ -249,6 +281,25 @@ function decorateCard(card){
   const s = (()=>{ try{ return SJ(j); }catch(e){ return {}; } })();
   const P = (()=>{ try{ return projTimes(j,s); }catch(e){ return {ps:j.start, pe:j.endT}; } })();
 
+  const legLine = card.querySelector('.jdate > .cbadge');
+  const legMatch = legLine && String(legLine.textContent || '').match(/Leg\s+(\d+)/);
+  if(legLine && legMatch && !legLine.dataset.ied){
+    legLine.dataset.ied = '1';
+    const legN = +legMatch[1];
+    const b = pencil(u+':legstart:'+legN, 'Edit leg ' + legN + ' pickup time');
+    b.onclick = e => {
+      e.preventDefault(); e.stopPropagation();
+      closeEditors(card);
+      const box = editorHost(b);
+      const legs = (()=>{ try{ const st=SJ(j); return Array.isArray(st.legs)?st.legs:[]; }catch(_){ return []; } })();
+      const cur = legN <= 1 ? j.start : (legs[legN-2] && legs[legN-2].t);
+      timeEditor(box, cur || j.start, v => {
+        if(legN <= 1) setStart(u, v);
+        else { try{ legSet(u, legN-2, 't', v); }catch(_){ setStart(u, v); } }
+      });
+    };
+    legLine.appendChild(b);
+  }
   const startSpan = card.querySelector('.jdate > span:not(.cbadge):not(.iedrow)');
   if(startSpan && !startSpan.dataset.ied){
     startSpan.dataset.ied = '1';
@@ -273,7 +324,7 @@ function decorateCard(card){
       e.preventDefault(); e.stopPropagation();
       closeEditors(card);
       const box = editorHost(b);
-      timeEditor(box, P.pe || j.endT, v => setEnd(u, v));
+      timeEditor(box, shownEnd(card, j, P), v => saveShownEnd(card, u, v));
     };
     endEl.appendChild(b);
   }

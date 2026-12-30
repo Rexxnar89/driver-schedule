@@ -137,7 +137,7 @@ const killer = setTimeout(() => { console.log('JUMPDONE71 TIMEOUT'); try { _b &&
 
   await seed();
   const ver = await pg.evaluate(() => ({ meta: (document.querySelector('meta[name=ds-ver]') || {}).content, sw: null }));
-  ok('ds-ver is 2026-12-30.72', ver.meta === '2026-12-30.72', ver);
+  ok('ds-ver is 2026-12-30.73', ver.meta === '2026-12-30.73', ver);
 
   // Now vs Done height
   const heights = await pg.evaluate(() => {

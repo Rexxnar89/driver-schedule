@@ -55,19 +55,26 @@ const killer = setTimeout(() => { console.log('INLINE72 TIMEOUT'); try { _b && _
   const pencilUi = await pg.evaluate(() => {
     const start = document.querySelector('#driver .jc.open .ied[aria-label="Edit start time"]');
     const end = document.querySelector('#driver .jc.open .ied[aria-label="Edit end time"]');
+    start.scrollIntoView({ block: 'center' });
     const sr = start.getBoundingClientRect();
     const er = end.getBoundingClientRect();
     const st = start.previousElementSibling.getBoundingClientRect();
     const et = end.parentElement.getBoundingClientRect();
     const cs = getComputedStyle(start);
+    const hit = start.getBoundingClientRect();
+    const probe = document.elementFromPoint(hit.left + hit.width / 2, hit.top + hit.height / 2 - 16);
+    const row = document.querySelector('#driver .jc.open .ied[aria-label="Edit driver"]');
+    const rowBox = row && row.closest('.secb > div');
     return {
       startW: sr.width, startH: sr.height, endW: er.width, endH: er.height,
       startSameLine: Math.abs((sr.top + sr.height / 2) - (st.top + st.height / 2)) < 16,
       endSameLine: Math.abs((er.top + er.height / 2) - (et.top + et.height / 2)) < 18,
       border: cs.borderTopWidth, color: cs.color, bg: cs.backgroundColor,
+      hitPad: probe && (probe === start || start.contains(probe) || (probe.closest && probe.closest('.ied') === start)),
+      driverRowH: rowBox ? rowBox.getBoundingClientRect().height : null,
     };
   });
-  ok('pencils are 44px and stay beside the time', pencilUi.startW >= 44 && pencilUi.startH >= 44 && pencilUi.endW >= 44 && pencilUi.startSameLine && pencilUi.endSameLine, pencilUi);
+  ok('pencils stay small, beside the time, with a larger tap area', pencilUi.startW <= 26 && pencilUi.startH <= 26 && pencilUi.endH <= 26 && pencilUi.startSameLine && pencilUi.endSameLine && pencilUi.hitPad && pencilUi.driverRowH != null && pencilUi.driverRowH <= 32, pencilUi);
   ok('start pencil', labels.includes('Edit start time'), labels);
   ok('end pencil', labels.includes('Edit end time'), labels);
   ok('driver pencil', labels.includes('Edit driver'), labels);
