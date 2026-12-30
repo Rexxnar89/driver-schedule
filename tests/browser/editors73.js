@@ -80,22 +80,33 @@ const killer = setTimeout(() => { console.log('EDITORS73 TIMEOUT'); try { _b && 
       const text = btn && (btn.closest('.iedrow, .jend, .cbadge, .secb > div') || btn.parentElement);
       const cr = card.getBoundingClientRect();
       const br = box && box.getBoundingClientRect();
+      const save = box && box.querySelector('.iedsave');
+      const cancel = box && box.querySelector('.iedcancel');
+      const sr = save && save.getBoundingClientRect();
+      const xr = cancel && cancel.getBoundingClientRect();
+      const tr = text && text.getBoundingClientRect();
       return {
         open: !!box,
         textW: text ? text.getBoundingClientRect().width : 0,
         boxRight: br ? br.right : null,
         boxLeft: br ? br.left : null,
+        boxTop: br ? br.top : null,
+        textBottom: tr ? tr.bottom : null,
         cardRight: cr.right,
         cardLeft: cr.left,
         pageW: document.documentElement.scrollWidth,
         viewW: document.documentElement.clientWidth,
         time: box && box.querySelector('input[type=time]') ? box.querySelector('input[type=time]').value : '',
+        label: box && box.querySelector('.iedlab') ? box.querySelector('.iedlab').textContent : '',
+        sameRow: !!(sr && xr && Math.abs(sr.top - xr.top) < 4 && Math.abs(sr.bottom - xr.bottom) < 6),
       };
     }, label);
     ok(name + ' editor opens', after.open, after);
     ok(name + ' keeps the time text readable', after.textW >= Math.min(before.textW, 90) - 1, { before, after });
     ok(name + ' stays inside the card', after.boxLeft >= after.cardLeft - 1 && after.boxRight <= after.cardRight + 1, after);
     ok(name + ' does not widen the page', after.pageW <= after.viewW + 1, after);
+    ok(name + ' opens under the value it edits', after.boxTop != null && after.textBottom != null && after.boxTop >= after.textBottom - 2, after);
+    ok(name + ' keeps Save and Cancel on one row', after.sameRow, after);
     await pg.evaluate(() => document.querySelectorAll('.iedbox').forEach(x => x.remove()));
     return after;
   };
@@ -109,6 +120,90 @@ const killer = setTimeout(() => { console.log('EDITORS73 TIMEOUT'); try { _b && 
     });
     ok(width + ' split card shows leg and start', /Leg 2/.test(header.text) && /8:45/.test(header.text), header);
     ok(width + ' end line has a space before est', /[AP]M\s+est\./.test(header.end.replace(/\s+/g, ' ')), header.end);
+
+    const overlaps = await pg.evaluate(() => {
+      const hits = (a, b) => a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
+      const textRects = (root, skip) => {
+        const out = [];
+        const walk = node => {
+          if (node.nodeType === 1 && (node === skip || node.classList.contains('ied') || node.classList.contains('iedbox'))) return;
+          if (node.nodeType === 3 && node.textContent.trim()) {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            out.push(...range.getClientRects());
+          } else node.childNodes.forEach(walk);
+        };
+        walk(root);
+        return out;
+      };
+      return [...document.querySelectorAll('.jc.open .ied')].map(btn => {
+        const host = btn.closest('.iedrow, .jend, .cbadge, .iedval, .secb > div') || btn.parentElement;
+        const icon = btn.getBoundingClientRect();
+        const bad = textRects(host, btn).filter(r => hits(icon, r)).map(r => ({ l: r.left, r: r.right, t: r.top, b: r.bottom }));
+        return { label: btn.getAttribute('aria-label'), overlap: bad.length > 0, bad, icon: { l: icon.left, r: icon.right } };
+      });
+    });
+    ok(width + ' visible pencils do not overlap their text', overlaps.length > 0 && overlaps.every(x => !x.overlap), overlaps.filter(x => x.overlap));
+    const beside = await pg.evaluate(() => {
+      const textRect = btn => {
+        const host = btn.closest('.iedrow, .jend, .cbadge') || btn.parentElement;
+        const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+        let node;
+        while ((node = walker.nextNode())) {
+          if (node.parentElement && node.parentElement.closest('.ied, .iedbox')) continue;
+          if (!/\d/.test(node.textContent || '')) continue;
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          const r = range.getBoundingClientRect();
+          if (r.width) return r;
+        }
+        return null;
+      };
+      return ['Edit leg 2 pickup time', 'Edit start time', 'Edit end time'].map(label => {
+        const btn = document.querySelector('.jc.open .ied[aria-label="' + label + '"]');
+        const text = btn && textRect(btn);
+        const icon = btn && btn.getBoundingClientRect();
+        const same = !!(text && icon && Math.abs((icon.top + icon.height / 2) - (text.top + text.height / 2)) < 14 && icon.left >= text.right - 1);
+        return { label, same, gap: text && icon ? icon.left - text.right : null };
+      });
+    });
+    ok(width + ' header pencils stay beside their time', beside.every(x => x.same), beside);
+
+    const contrast = await pg.evaluate(() => {
+      const rgb = c => {
+        const s = String(c).trim();
+        if (s[0] === '#') {
+          const h = s.slice(1);
+          return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+        }
+        const m = s.match(/[\d.]+/g);
+        return m ? m.slice(0, 3).map(Number) : [0, 0, 0];
+      };
+      const lum = c => {
+        const f = v => { v = v / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+        const [r, g, b] = rgb(c);
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+      };
+      const ratio = (a, b) => { const x = lum(a), y = lum(b); const hi = Math.max(x, y), lo = Math.min(x, y); return (hi + 0.05) / (lo + 0.05); };
+      const header = document.querySelector('.jc.open .jdate');
+      const pens = [...document.querySelectorAll('.jc.open .jdate .ied, .jc.open .jend .ied')];
+      const colors = ['#7a9414', '#7cb342', '#a0401c', '#e65100', '#1565c0', '#546e7a', '#1f3a5f'];
+      const saved = header.getAttribute('style') || '';
+      const rows = [];
+      for (const bg of colors) {
+        header.style.background = bg;
+        header.style.color = '#fff';
+        for (const btn of pens) {
+          const cs = getComputedStyle(btn);
+          const icon = ratio(cs.color, cs.backgroundColor);
+          const chip = Math.max(ratio(cs.backgroundColor, bg), ratio(cs.borderTopColor, bg));
+          rows.push({ bg, label: btn.getAttribute('aria-label'), icon, chip, color: cs.color, fill: cs.backgroundColor, border: cs.borderTopColor });
+        }
+      }
+      header.setAttribute('style', saved);
+      return rows;
+    });
+    ok(width + ' header pencils contrast on completed and driver colors', contrast.length > 0 && contrast.every(x => x.icon >= 4.5 && x.chip >= 3), contrast.filter(x => x.icon < 4.5 || x.chip < 3));
 
     const start = await checkEditor(width + ' start', 'Edit start time');
     ok(width + ' start editor edits the shown start', start && start.time === '08:45', start);

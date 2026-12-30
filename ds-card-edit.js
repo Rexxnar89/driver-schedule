@@ -229,6 +229,9 @@ function editorHost(anchor){
      to one character or pushed Save/Cancel off the card and widened the page. */
   const host = anchor.closest('.iedrow') || anchor.closest('.jend') || anchor.closest('.secb > div') || anchor.parentElement || anchor;
   host.insertAdjacentElement('afterend', box);
+  /* .jdate is a flex row. .jend and the completed badge use order, so an editor with the
+     default order lands above the line it edits. Keep the editor in that line's order. */
+  box.style.order = getComputedStyle(host).order;
   const d = anchor.getBoundingClientRect().top - top;
   if(Math.abs(d)>1) (window.dsOwnScroll|| (f=>f()))(()=>scrollBy(0,d));
   try{ window.dsStayArm && dsStayArm(anchor); }catch(_){}
@@ -237,7 +240,10 @@ function editorHost(anchor){
 function timeEditor(box, value, onSave){
   const d = value ? new Date(value) : new Date();
   const ok = d && !isNaN(d);
-  box.innerHTML = `<input type="date" value="${ok?ymdL(d):''}"><input type="time" value="${ok?hhmm(d):''}"><button type="button" class="btn ok iedsave">Save</button><button type="button" class="btn iedcancel">Cancel</button>`;
+  const host = box.previousElementSibling;
+  const pen = host && (host.classList.contains('ied') ? host : host.querySelector('.ied'));
+  const lab = (pen && pen.getAttribute('aria-label')) || 'Edit time';
+  box.innerHTML = `<div class="iedlab">${E(lab)}</div><input type="date" value="${ok?ymdL(d):''}"><input type="time" value="${ok?hhmm(d):''}"><div class="iedacts"><button type="button" class="btn ok iedsave">Save</button><button type="button" class="btn iedcancel">Cancel</button></div>`;
   box.querySelector('.iedcancel').onclick = () => { box.remove(); try{ window.dsStay && dsStay(); }catch(_){} };
   box.querySelector('.iedsave').onclick = () => {
     const dv = box.querySelector('input[type=date]').value, tv = box.querySelector('input[type=time]').value;
@@ -246,14 +252,14 @@ function timeEditor(box, value, onSave){
   };
 }
 function textEditor(box, value, onSave, type){
-  box.innerHTML = `<input type="${type||'text'}" value="${E(value??'')}"><button type="button" class="btn ok iedsave">Save</button><button type="button" class="btn iedcancel">Cancel</button>`;
+  box.innerHTML = `<input type="${type||'text'}" value="${E(value??'')}"><div class="iedacts"><button type="button" class="btn ok iedsave">Save</button><button type="button" class="btn iedcancel">Cancel</button></div>`;
   const inp = box.querySelector('input');
   box.querySelector('.iedcancel').onclick = () => { box.remove(); try{ window.dsStay && dsStay(); }catch(_){} };
   box.querySelector('.iedsave').onclick = () => { onSave(inp.value); box.remove(); try{ window.dsStay && dsStay(); }catch(_){} };
   setTimeout(()=>{ try{ inp.focus({preventScroll:true}); }catch(e){} }, 30);
 }
 function selectEditor(box, value, options, onSave){
-  box.innerHTML = `<select>${options.map(o=>`<option value="${E(o.v)}"${String(o.v)===String(value)?' selected':''}>${E(o.t)}</option>`).join('')}</select><button type="button" class="btn ok iedsave">Save</button><button type="button" class="btn iedcancel">Cancel</button>`;
+  box.innerHTML = `<select>${options.map(o=>`<option value="${E(o.v)}"${String(o.v)===String(value)?' selected':''}>${E(o.t)}</option>`).join('')}</select><div class="iedacts"><button type="button" class="btn ok iedsave">Save</button><button type="button" class="btn iedcancel">Cancel</button></div>`;
   box.querySelector('.iedcancel').onclick = () => { box.remove(); try{ window.dsStay && dsStay(); }catch(_){} };
   box.querySelector('.iedsave').onclick = () => { onSave(box.querySelector('select').value); box.remove(); try{ window.dsStay && dsStay(); }catch(_){} };
 }
@@ -298,7 +304,11 @@ function decorateCard(card){
         else { try{ legSet(u, legN-2, 't', v); }catch(_){ setStart(u, v); } }
       });
     };
-    legLine.appendChild(b);
+    /* The leg line is only about 244px wide beside Duplicate. Put the pencil next to the
+       time, before the Leg badge, so it stays on that line instead of dropping below it. */
+    const legBadge = [...legLine.querySelectorAll('span')].find(s => /Leg\s+\d+/.test(s.textContent || ''));
+    if(legBadge) legLine.insertBefore(b, legBadge);
+    else legLine.appendChild(b);
   }
   const startSpan = card.querySelector('.jdate > span:not(.cbadge):not(.iedrow)');
   if(startSpan && !startSpan.dataset.ied){

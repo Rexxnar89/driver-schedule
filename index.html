@@ -52,18 +52,22 @@ document.addEventListener('DOMContentLoaded',()=>{document.body.insertAdjacentHT
 /* v73 inline card edits: small visible pencil, 44px hit area that does not stretch the row */
 .ied{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:22px;min-height:22px;width:22px;height:22px;margin:0 0 0 2px;padding:0;border:0;border-radius:4px;background:transparent;color:#455a64;font-size:.95rem;font-weight:600;line-height:1;opacity:.9;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;position:relative;z-index:3;box-shadow:none;text-shadow:none;vertical-align:middle}
 .ied::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
-.jdone .ied,.jh .ied{color:#455a64;background:transparent;border-color:transparent}
-.iedrow{display:inline-flex;align-items:center;flex-wrap:nowrap;gap:2px;flex:0 1 auto;min-width:0;max-width:calc(100% - 112px)}
-.iedrow>span{flex:1 1 auto;min-width:min(9em,100%);white-space:nowrap}
-.jdate>.iedrow{flex:0 1 auto;min-width:0}
-.jdate>.cbadge{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;max-width:100%}
+.ied{flex-shrink:0}
+.iedrow{display:inline-flex;align-items:center;flex-wrap:nowrap;gap:6px;flex:1 1 auto;min-width:0;max-width:100%}
+.iedrow>span{flex:0 1 auto;min-width:0;white-space:normal;overflow:visible}
+.jdate>.iedrow{flex:1 1 10em;min-width:0;max-width:100%}
+.jdate>.cbadge{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;max-width:100%}
 .iedval{flex-wrap:nowrap}
 .secb>div:has(>.iedval){display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap}
-.jend{display:inline-flex!important;align-items:center;flex-wrap:wrap;white-space:normal;gap:4px;max-width:100%}
-.iedval{display:inline-flex;align-items:center;flex-wrap:nowrap;gap:2px;max-width:100%}
-.iedbox{display:flex;flex-wrap:wrap;gap:6px;align-items:center;box-sizing:border-box;width:100%;max-width:100%;min-width:0;flex:1 1 100%;margin:6px 0;padding:6px;border:1px solid #90caf9;border-radius:8px;background:#f5f9ff}
+.jend{display:inline-flex!important;align-items:center;flex-wrap:wrap;white-space:normal!important;gap:6px;max-width:100%}
+.iedval{display:inline-flex;align-items:center;flex-wrap:nowrap;gap:4px;max-width:100%}
+.jdate .ied,.jend .ied,.jh .ied,.jdone .ied{color:#102027!important;background:#fff!important;border:2px solid #102027!important;box-shadow:0 0 0 1px #fff;opacity:1;text-shadow:none}
+.iedbox{display:flex;flex-wrap:wrap;gap:6px;align-items:center;box-sizing:border-box;width:100%;max-width:100%;min-width:0;flex:1 1 100%;margin:6px 0;padding:6px;border:1px solid #90caf9;border-radius:8px;background:#f5f9ff;color:#1a1a1a;text-shadow:none}
 .iedbox input,.iedbox select{width:auto;flex:1 1 8.5em;min-width:0!important;max-width:100%;margin:0}
 .iedbox .btn{margin:0;min-height:40px;flex:0 0 auto}
+.iedlab{flex:1 1 100%;font-size:.75rem;font-weight:700;color:#1f3a5f}
+.iedacts{display:flex;gap:6px;flex:1 1 100%;align-items:center}
+.iedacts .btn{flex:1 1 0}
 .jh .ied,.jdate .ied,.jend .ied,.donesec .jh button.ied{width:22px!important;height:22px!important;min-width:22px!important;min-height:22px!important;padding:0!important;font-size:.95rem!important;line-height:1!important}
 .cardedit{margin:8px 0;padding:8px;border:2px solid #1f3a5f;border-radius:10px;background:#f7fafc}
 .cardedit #newjob{display:block!important}
@@ -2591,6 +2595,9 @@ function editorHost(anchor){
      to one character or pushed Save/Cancel off the card and widened the page. */
   const host = anchor.closest('.iedrow') || anchor.closest('.jend') || anchor.closest('.secb > div') || anchor.parentElement || anchor;
   host.insertAdjacentElement('afterend', box);
+  /* .jdate is a flex row. .jend and the completed badge use order, so an editor with the
+     default order lands above the line it edits. Keep the editor in that line's order. */
+  box.style.order = getComputedStyle(host).order;
   const d = anchor.getBoundingClientRect().top - top;
   if(Math.abs(d)>1) (window.dsOwnScroll|| (f=>f()))(()=>scrollBy(0,d));
   try{ window.dsStayArm && dsStayArm(anchor); }catch(_){}
@@ -2599,7 +2606,10 @@ function editorHost(anchor){
 function timeEditor(box, value, onSave){
   const d = value ? new Date(value) : new Date();
   const ok = d && !isNaN(d);
-  box.innerHTML = `<input type="date" value="${ok?ymdL(d):''}"><input type="time" value="${ok?hhmm(d):''}"><button type="button" class="btn ok iedsave">Save</button><button type="button" class="btn iedcancel">Cancel</button>`;
+  const host = box.previousElementSibling;
+  const pen = host && (host.classList.contains('ied') ? host : host.querySelector('.ied'));
+  const lab = (pen && pen.getAttribute('aria-label')) || 'Edit time';
+  box.innerHTML = `<div class="iedlab">${E(lab)}</div><input type="date" value="${ok?ymdL(d):''}"><input type="time" value="${ok?hhmm(d):''}"><div class="iedacts"><button type="button" class="btn ok iedsave">Save</button><button type="button" class="btn iedcancel">Cancel</button></div>`;
   box.querySelector('.iedcancel').onclick = () => { box.remove(); try{ window.dsStay && dsStay(); }catch(_){} };
   box.querySelector('.iedsave').onclick = () => {
     const dv = box.querySelector('input[type=date]').value, tv = box.querySelector('input[type=time]').value;
@@ -2608,14 +2618,14 @@ function timeEditor(box, value, onSave){
   };
 }
 function textEditor(box, value, onSave, type){
-  box.innerHTML = `<input type="${type||'text'}" value="${E(value??'')}"><button type="button" class="btn ok iedsave">Save</button><button type="button" class="btn iedcancel">Cancel</button>`;
+  box.innerHTML = `<input type="${type||'text'}" value="${E(value??'')}"><div class="iedacts"><button type="button" class="btn ok iedsave">Save</button><button type="button" class="btn iedcancel">Cancel</button></div>`;
   const inp = box.querySelector('input');
   box.querySelector('.iedcancel').onclick = () => { box.remove(); try{ window.dsStay && dsStay(); }catch(_){} };
   box.querySelector('.iedsave').onclick = () => { onSave(inp.value); box.remove(); try{ window.dsStay && dsStay(); }catch(_){} };
   setTimeout(()=>{ try{ inp.focus({preventScroll:true}); }catch(e){} }, 30);
 }
 function selectEditor(box, value, options, onSave){
-  box.innerHTML = `<select>${options.map(o=>`<option value="${E(o.v)}"${String(o.v)===String(value)?' selected':''}>${E(o.t)}</option>`).join('')}</select><button type="button" class="btn ok iedsave">Save</button><button type="button" class="btn iedcancel">Cancel</button>`;
+  box.innerHTML = `<select>${options.map(o=>`<option value="${E(o.v)}"${String(o.v)===String(value)?' selected':''}>${E(o.t)}</option>`).join('')}</select><div class="iedacts"><button type="button" class="btn ok iedsave">Save</button><button type="button" class="btn iedcancel">Cancel</button></div>`;
   box.querySelector('.iedcancel').onclick = () => { box.remove(); try{ window.dsStay && dsStay(); }catch(_){} };
   box.querySelector('.iedsave').onclick = () => { onSave(box.querySelector('select').value); box.remove(); try{ window.dsStay && dsStay(); }catch(_){} };
 }
@@ -2660,7 +2670,11 @@ function decorateCard(card){
         else { try{ legSet(u, legN-2, 't', v); }catch(_){ setStart(u, v); } }
       });
     };
-    legLine.appendChild(b);
+    /* The leg line is only about 244px wide beside Duplicate. Put the pencil next to the
+       time, before the Leg badge, so it stays on that line instead of dropping below it. */
+    const legBadge = [...legLine.querySelectorAll('span')].find(s => /Leg\s+\d+/.test(s.textContent || ''));
+    if(legBadge) legLine.insertBefore(b, legBadge);
+    else legLine.appendChild(b);
   }
   const startSpan = card.querySelector('.jdate > span:not(.cbadge):not(.iedrow)');
   if(startSpan && !startSpan.dataset.ied){
