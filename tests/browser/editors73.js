@@ -170,6 +170,34 @@ const killer = setTimeout(() => { console.log('EDITORS73 TIMEOUT'); try { _b && 
       });
     });
     ok(width + ' header pencils stay beside their time', beside.every(x => x.same), beside);
+    const wrapped = await pg.evaluate(() => {
+      const header = document.querySelector('.jc.open .jdate');
+      const prev = header.style.fontFamily;
+      header.style.fontFamily = '"DejaVu Sans", sans-serif';
+      const rows = ['Edit leg 2 pickup time', 'Edit start time', 'Edit end time'].map(label => {
+        const btn = document.querySelector('.jc.open .ied[aria-label="' + label + '"]');
+        const host = btn.closest('.iedrow, .jend, .cbadge') || btn.parentElement;
+        const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+        let node, last = null, lines = 0;
+        while ((node = walker.nextNode())) {
+          if (node.parentElement && node.parentElement.closest('.ied, .iedbox')) continue;
+          if (!(node.textContent || '').trim()) continue;
+          if (btn.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) continue;
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          const rects = [...range.getClientRects()].filter(r => r.width);
+          lines += rects.length;
+          if (rects.length) last = rects[rects.length - 1];
+        }
+        const icon = btn.getBoundingClientRect();
+        const gap = last ? icon.left - last.right : null;
+        const same = !!(last && Math.abs((icon.top + icon.height / 2) - (last.top + last.height / 2)) < 14 && gap >= -1 && gap <= 14);
+        return { label, same, gap, lines };
+      });
+      header.style.fontFamily = prev;
+      return rows;
+    });
+    ok(width + ' wrapped header pencils stay after the end of the time', wrapped.every(x => x.same), wrapped);
 
     const contrast = await pg.evaluate(() => {
       const rgb = c => {

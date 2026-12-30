@@ -58,7 +58,7 @@ const killer = setTimeout(() => { console.log('INLINE72 TIMEOUT'); try { _b && _
     start.scrollIntoView({ block: 'center' });
     const sr = start.getBoundingClientRect();
     const er = end.getBoundingClientRect();
-    const st = start.previousElementSibling.getBoundingClientRect();
+    const st = (start.closest('.iedtail') || start.previousElementSibling).getBoundingClientRect();
     const et = end.parentElement.getBoundingClientRect();
     const cs = getComputedStyle(start);
     const hit = start.getBoundingClientRect();

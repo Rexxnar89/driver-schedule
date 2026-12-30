@@ -263,6 +263,21 @@ function selectEditor(box, value, options, onSave){
   box.querySelector('.iedcancel').onclick = () => { box.remove(); try{ window.dsStay && dsStay(); }catch(_){} };
   box.querySelector('.iedsave').onclick = () => { onSave(box.querySelector('select').value); box.remove(); try{ window.dsStay && dsStay(); }catch(_){} };
 }
+function keepPencilWithTime(span, btn){
+  /* A wrapping date leaves the pencil beside the whole block, far from the last line.
+     Keep the final word and the pencil together so the pencil follows the end of the time. */
+  const text = String(span.textContent || '').replace(/\s+/g, ' ').trim();
+  const m = text.match(/^(.*\S)\s+(\S+)$/);
+  span.textContent = '';
+  if(m){
+    span.appendChild(document.createTextNode(m[1] + ' '));
+    const tail = document.createElement('span');
+    tail.className = 'iedtail';
+    tail.appendChild(document.createTextNode(m[2]));
+    tail.appendChild(btn);
+    span.appendChild(tail);
+  }else span.appendChild(btn);
+}
 function pencil(stay, title){
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'ied'; b.dataset.stay = stay; b.title = title; b.setAttribute('aria-label', title);
@@ -313,7 +328,7 @@ function decorateCard(card){
     const txt = document.createElement('span');
     while(legLine.firstChild && legLine.firstChild !== legBadge) txt.appendChild(legLine.firstChild);
     row.appendChild(txt);
-    row.appendChild(b);
+    keepPencilWithTime(txt, b);
     legLine.insertBefore(row, legBadge || null);
   }
   const startSpan = card.querySelector('.jdate > span:not(.cbadge):not(.iedrow)');
@@ -331,7 +346,7 @@ function decorateCard(card){
     startSpan.style.flex = '0 1 auto';
     startSpan.before(row);
     row.appendChild(startSpan);
-    row.appendChild(b);
+    keepPencilWithTime(startSpan, b);
   }
   const endEl = card.querySelector('.jend');
   if(endEl && !endEl.dataset.ied){
