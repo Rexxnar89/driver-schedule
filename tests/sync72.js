@@ -9,7 +9,7 @@ const sw = (fs.readFileSync(path.join(root, 'sw.js'), 'utf8').match(/VER='([^']+
 let bad = 0;
 const ok = (n, p) => { console.log(n, p ? 'ok' : 'FAIL'); if (!p) bad++; };
 ok('ds-ver matches sw.js VER', meta && meta === sw);
-ok('version is 2026-12-30.72', meta === '2026-12-30.72');
+ok('version is 2026-12-30.73', meta === '2026-12-30.73');
 ok('index.html inlines ds-card-edit.js', html.includes(js));
 ok('AGENTS.md states the no-jump rule', /must stay stationary/.test(fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8')));
 ok('always-applied no-jump rule exists', fs.existsSync(path.join(root, '.cursor/rules/no-jump.mdc')));

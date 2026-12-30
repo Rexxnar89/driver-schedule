@@ -46,6 +46,35 @@ function setEnd(u, iso){
     try{ saveCard(u); }catch(e){}
   });
 }
+function legOnCard(card){
+  const badge = card && card.querySelector('.jdate > .cbadge');
+  const m = badge && String(badge.textContent || '').match(/Leg\s+(\d+)/);
+  return m ? +m[1] : 0;
+}
+function shownEnd(card, j, P){
+  const n = legOnCard(card);
+  if(n > 1 && j && j.start && P && P.pe){
+    const legs = (()=>{ try{ const s=SJ(j); return Array.isArray(s.legs)?s.legs:[]; }catch(_){ return []; } })();
+    const leg = legs[n-2];
+    if(leg && leg.t) return new Date(+new Date(leg.t) + (P.pe - j.start));
+  }
+  return (P && P.pe) || (j && j.endT);
+}
+function saveShownEnd(card, u, iso){
+  const j = jobOf(u); if(!j || !iso) return;
+  const n = legOnCard(card);
+  const shown = new Date(iso);
+  if(n > 1 && j.start && !isNaN(shown)){
+    const legs = (()=>{ try{ const s=SJ(j); return Array.isArray(s.legs)?s.legs:[]; }catch(_){ return []; } })();
+    const leg = legs[n-2];
+    if(leg && leg.t){
+      const pe = new Date(+j.start + (shown - new Date(leg.t)));
+      setEnd(u, dtStr(pe));
+      return;
+    }
+  }
+  setEnd(u, iso);
+}
 function setStart(u, iso){
   const j = jobOf(u); if(!j || !iso) return;
   const d = new Date(iso); if(isNaN(d)) return;
@@ -196,7 +225,13 @@ function editorHost(anchor){
   box.addEventListener('click', e => e.stopPropagation());
   box.addEventListener('pointerdown', e => e.stopPropagation());
   const top = anchor.getBoundingClientRect().top;
-  anchor.insertAdjacentElement('afterend', box);
+  /* Keep the editor out of nowrap header rows. Inside those rows it squeezed the time text
+     to one character or pushed Save/Cancel off the card and widened the page. */
+  const host = anchor.closest('.jdate > .iedrow') || anchor.closest('.jdate > .cbadge') || anchor.closest('.jend') || anchor.closest('.iedrow') || anchor.closest('.secb > div') || anchor.parentElement || anchor;
+  host.insertAdjacentElement('afterend', box);
+  /* .jdate is a flex row. .jend and the completed badge use order, so an editor with the
+     default order lands above the line it edits. Keep the editor in that line's order. */
+  box.style.order = getComputedStyle(host).order;
   const d = anchor.getBoundingClientRect().top - top;
   if(Math.abs(d)>1) (window.dsOwnScroll|| (f=>f()))(()=>scrollBy(0,d));
   try{ window.dsStayArm && dsStayArm(anchor); }catch(_){}
@@ -205,7 +240,10 @@ function editorHost(anchor){
 function timeEditor(box, value, onSave){
   const d = value ? new Date(value) : new Date();
   const ok = d && !isNaN(d);
-  box.innerHTML = `<input type="date" value="${ok?ymdL(d):''}"><input type="time" value="${ok?hhmm(d):''}"><button type="button" class="btn ok iedsave">Save</button><button type="button" class="btn iedcancel">Cancel</button>`;
+  const host = box.previousElementSibling;
+  const pen = host && (host.classList.contains('ied') ? host : host.querySelector('.ied'));
+  const lab = (pen && pen.getAttribute('aria-label')) || 'Edit time';
+  box.innerHTML = `<div class="iedlab">${E(lab)}</div><input type="date" value="${ok?ymdL(d):''}"><input type="time" value="${ok?hhmm(d):''}"><div class="iedacts"><button type="button" class="btn ok iedsave">Save</button><button type="button" class="btn iedcancel">Cancel</button></div>`;
   box.querySelector('.iedcancel').onclick = () => { box.remove(); try{ window.dsStay && dsStay(); }catch(_){} };
   box.querySelector('.iedsave').onclick = () => {
     const dv = box.querySelector('input[type=date]').value, tv = box.querySelector('input[type=time]').value;
@@ -214,16 +252,31 @@ function timeEditor(box, value, onSave){
   };
 }
 function textEditor(box, value, onSave, type){
-  box.innerHTML = `<input type="${type||'text'}" value="${E(value??'')}"><button type="button" class="btn ok iedsave">Save</button><button type="button" class="btn iedcancel">Cancel</button>`;
+  box.innerHTML = `<input type="${type||'text'}" value="${E(value??'')}"><div class="iedacts"><button type="button" class="btn ok iedsave">Save</button><button type="button" class="btn iedcancel">Cancel</button></div>`;
   const inp = box.querySelector('input');
   box.querySelector('.iedcancel').onclick = () => { box.remove(); try{ window.dsStay && dsStay(); }catch(_){} };
   box.querySelector('.iedsave').onclick = () => { onSave(inp.value); box.remove(); try{ window.dsStay && dsStay(); }catch(_){} };
   setTimeout(()=>{ try{ inp.focus({preventScroll:true}); }catch(e){} }, 30);
 }
 function selectEditor(box, value, options, onSave){
-  box.innerHTML = `<select>${options.map(o=>`<option value="${E(o.v)}"${String(o.v)===String(value)?' selected':''}>${E(o.t)}</option>`).join('')}</select><button type="button" class="btn ok iedsave">Save</button><button type="button" class="btn iedcancel">Cancel</button>`;
+  box.innerHTML = `<select>${options.map(o=>`<option value="${E(o.v)}"${String(o.v)===String(value)?' selected':''}>${E(o.t)}</option>`).join('')}</select><div class="iedacts"><button type="button" class="btn ok iedsave">Save</button><button type="button" class="btn iedcancel">Cancel</button></div>`;
   box.querySelector('.iedcancel').onclick = () => { box.remove(); try{ window.dsStay && dsStay(); }catch(_){} };
   box.querySelector('.iedsave').onclick = () => { onSave(box.querySelector('select').value); box.remove(); try{ window.dsStay && dsStay(); }catch(_){} };
+}
+function keepPencilWithTime(span, btn){
+  /* A wrapping date leaves the pencil beside the whole block, far from the last line.
+     Keep the final word and the pencil together so the pencil follows the end of the time. */
+  const text = String(span.textContent || '').replace(/\s+/g, ' ').trim();
+  const m = text.match(/^(.*\S)\s+(\S+)$/);
+  span.textContent = '';
+  if(m){
+    span.appendChild(document.createTextNode(m[1] + ' '));
+    const tail = document.createElement('span');
+    tail.className = 'iedtail';
+    tail.appendChild(document.createTextNode(m[2]));
+    tail.appendChild(btn);
+    span.appendChild(tail);
+  }else span.appendChild(btn);
 }
 function pencil(stay, title){
   const b = document.createElement('button');
@@ -249,6 +302,35 @@ function decorateCard(card){
   const s = (()=>{ try{ return SJ(j); }catch(e){ return {}; } })();
   const P = (()=>{ try{ return projTimes(j,s); }catch(e){ return {ps:j.start, pe:j.endT}; } })();
 
+  const legLine = card.querySelector('.jdate > .cbadge');
+  const legMatch = legLine && String(legLine.textContent || '').match(/Leg\s+(\d+)/);
+  if(legLine && legMatch && !legLine.dataset.ied){
+    legLine.dataset.ied = '1';
+    const legN = +legMatch[1];
+    const b = pencil(u+':legstart:'+legN, 'Edit leg ' + legN + ' pickup time');
+    b.onclick = e => {
+      e.preventDefault(); e.stopPropagation();
+      closeEditors(card);
+      const box = editorHost(b);
+      const legs = (()=>{ try{ const st=SJ(j); return Array.isArray(st.legs)?st.legs:[]; }catch(_){ return []; } })();
+      const cur = legN <= 1 ? j.start : (legs[legN-2] && legs[legN-2].t);
+      timeEditor(box, cur || j.start, v => {
+        if(legN <= 1) setStart(u, v);
+        else { try{ legSet(u, legN-2, 't', v); }catch(_){ setStart(u, v); } }
+      });
+    };
+    /* Keep the leg time and its pencil in one nowrap row. A bare text node lets the pencil
+       wrap onto the next line when the header is narrow, and the start span's inline
+       flex:1 1 auto otherwise stretches and parks that pencil on the far right. */
+    const legBadge = [...legLine.querySelectorAll('span')].find(s => /Leg\s+\d+/.test(s.textContent || ''));
+    const row = document.createElement('span');
+    row.className = 'iedrow';
+    const txt = document.createElement('span');
+    while(legLine.firstChild && legLine.firstChild !== legBadge) txt.appendChild(legLine.firstChild);
+    row.appendChild(txt);
+    keepPencilWithTime(txt, b);
+    legLine.insertBefore(row, legBadge || null);
+  }
   const startSpan = card.querySelector('.jdate > span:not(.cbadge):not(.iedrow)');
   if(startSpan && !startSpan.dataset.ied){
     startSpan.dataset.ied = '1';
@@ -261,9 +343,10 @@ function decorateCard(card){
     };
     const row = document.createElement('div');
     row.className = 'iedrow';
+    startSpan.style.flex = '0 1 auto';
     startSpan.before(row);
     row.appendChild(startSpan);
-    row.appendChild(b);
+    keepPencilWithTime(startSpan, b);
   }
   const endEl = card.querySelector('.jend');
   if(endEl && !endEl.dataset.ied){
@@ -273,7 +356,7 @@ function decorateCard(card){
       e.preventDefault(); e.stopPropagation();
       closeEditors(card);
       const box = editorHost(b);
-      timeEditor(box, P.pe || j.endT, v => setEnd(u, v));
+      timeEditor(box, shownEnd(card, j, P), v => saveShownEnd(card, u, v));
     };
     endEl.appendChild(b);
   }

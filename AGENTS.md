@@ -20,7 +20,7 @@ Only deliberate navigation may move the view: Find, Next job, flashCard / jump t
 6. After a rebuild, re-find the touched control by a stable key (`data-stay`, field key, id, or a unique `onclick`). Do not re-find a control by a label that repeats (`Now`, `Paste`, `✕`).
 7. Keyboard close changes `visualViewport` while the layout viewport stays. A Done tap often wobbles more than 10px; that wobble is still a tap. Keep the edited field still after the viewport settles.
 8. Bump `<meta name="ds-ver">` and `sw.js` `VER` together on every release.
-9. Edit pencils stay beside the value, at least 44×44, with a visible border. Do not leave a pencil on its own line.
+9. Edit pencils stay beside the value. The visible icon stays small and light so Details rows keep their compact height. The tap area may extend to about 44×44, but that extra hit area must not add row height. Do not leave a pencil on its own line.
 
 ### Tests
 
